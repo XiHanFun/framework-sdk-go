@@ -126,6 +126,15 @@ func TestValidateChecksTheWrittenForm(t *testing.T) {
 	if err := base().Validate(); err != nil {
 		t.Fatal(err)
 	}
+	// 空的 NodeRoles 与 nil 一样是不限角色：不写出，插件清单也照常通过（RFC-0002「写出」，ADR-0370）
+	unrestricted := base()
+	unrestricted.Kind, unrestricted.Isolation, unrestricted.NodeRoles = manifest.KindPlugin, manifest.IsolationOutOfProcess, []string{}
+	if err := unrestricted.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if written, _ := manifest.Write(unrestricted); strings.Contains(string(written), "nodeRoles") {
+		t.Errorf("empty node roles must not be written:\n%s", written)
+	}
 	cases := []struct {
 		change func(*manifest.Manifest)
 		key    string
@@ -142,6 +151,11 @@ func TestValidateChecksTheWrittenForm(t *testing.T) {
 		{func(m *manifest.Manifest) {
 			m.Provides = []manifest.CapabilityDeclaration{{ID: "a.b", Version: 1}, {ID: "a.b", Version: 2}}
 		}, manifest.MessageDuplicateProvides, "xihan.a.b"},
+		{func(m *manifest.Manifest) { m.NodeRoles = []string{"worker", "Http"} }, manifest.MessageInvalid, "$.nodeRoles[1]"},
+		{func(m *manifest.Manifest) { m.NodeRoles = []string{"worker", "http", "worker"} }, manifest.MessageInvalid, "$.nodeRoles[2]"},
+		{func(m *manifest.Manifest) {
+			m.Kind, m.Isolation, m.NodeRoles = manifest.KindPlugin, manifest.IsolationOutOfProcess, []string{"worker"}
+		}, manifest.MessageNodeRolesNotAllowed, "xihan.a.b"},
 	}
 	for _, c := range cases {
 		m := base()

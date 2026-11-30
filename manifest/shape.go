@@ -181,6 +181,10 @@ func buildRootShape() *objectShape {
 	// 操作 ID 的字符加 *，onEvent: 的模式是主题的字符加 *，所以只有它可以带下划线（ADR-0276）
 	activation := list(text(rules.IsActivationEvent))
 	activation.nonEmpty = true
+	// 节点角色：写了就至少一项、不重复（不限角色就不写），重复报第二次出现的位置（RFC-0002 解析规则 2 第 3 步，ADR-0370）
+	nodeRoles := list(text(IsNodeRole))
+	nodeRoles.nonEmpty = true
+	nodeRoles.unique = true
 	return &objectShape{
 		members: map[string]*valueShape{
 			"$schema":     anyText,
@@ -197,6 +201,7 @@ func buildRootShape() *objectShape {
 			"bindings":    list(object(binding)),
 			"contributes": object(contributions),
 			"activation":  activation,
+			"nodeRoles":   nodeRoles,
 			"permissions": list(text(permissionPattern.MatchString)),
 			"entry":       anyText,
 		},

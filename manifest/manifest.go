@@ -57,10 +57,20 @@ var (
 	sectionPattern      = regexp.MustCompile(`^XiHan:[A-Z][A-Za-z0-9]*(:[A-Z][A-Za-z0-9]*)*$`)
 	healthPattern       = regexp.MustCompile(`^[a-z][a-z0-9.-]*$`)
 	permCodePattern     = regexp.MustCompile(`^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$`)
+	nodeRolePattern     = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 )
+
+// MaxNodeRoleLength 是节点角色名的最大长度（RFC-0002「节点角色」第 3 条，ADR-0370）。
+const MaxNodeRoleLength = 64
 
 // IsManifestID 判断清单 ID 是否符合 xihan.<领域>.<名称>。
 func IsManifestID(id string) bool { return manifestIDPattern.MatchString(id) }
+
+// IsNodeRole 判断节点角色名是否合文法：小写字母开头，其余是小写字母、数字与连字符，不超过 MaxNodeRoleLength 个字符
+// （RFC-0002「节点角色」第 3 条，ADR-0370）。清单 nodeRoles 的每一项都按它核对
+func IsNodeRole(role string) bool {
+	return len(role) <= MaxNodeRoleLength && nodeRolePattern.MatchString(role)
+}
 
 // IsCapabilityID 判断能力 ID 是否符合 <领域>.<能力>。
 func IsCapabilityID(id string) bool { return capabilityIDPattern.MatchString(id) }

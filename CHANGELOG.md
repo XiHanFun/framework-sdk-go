@@ -9,6 +9,7 @@
 - `plugin.Envelope.Time` 由 `string` 改为 `*time.Time`（nil 是没有），`plugin.FromProtoEnvelope` 改为返回 `(Envelope, bool)`：发布处把 `Time: t.UTC().Format(time.RFC3339Nano)` 改成 `Time: &t`，读 `envelope.Time` 的先判 nil，调用 `FromProtoEnvelope` 的接住第二个返回值（ADR-0306）
 - `plugin.Binding` 新增 `Properties` 后不再可比较，经 `fmt`、`slog` 与 `json.Marshal` 写出时只有绑定名、类型与属性名：`==` 与作 map 键的地方改为逐字段比较，不带字段名的复合字面量补上字段名，要主值的直接读 `binding.Value`（ADR-0285）
 - `plugin.Envelope` 新增 `DataSchema`：不带字段名的 `Envelope` 复合字面量补上字段名（ADR-0305）
+- `manifest.Manifest` 新增 `NodeRoles`：不带字段名的 `Manifest` 复合字面量补上字段名；插件清单写了 `nodeRoles` 读取即失败（`primitives.manifest.node_roles_not_allowed`），删掉它，插件在哪个节点上加载由插件宿主的配置决定（ADR-0370）
 - 超过 128 个字符的操作 ID 不再合法，`operation.Add` 返回 `PRIMITIVES_VALIDATION_001`，读清单为 `kernel.manifest.invalid`：把 ID 缩到 128 个字符以内（ADR-0276）
 - 操作的响应写不成合法的 JSON 文本（字符串不是合法的 UTF-8，`json.Marshaler` 原文有非法字节、孤立代理项的转义或重复成员，超过 64 层）时以 `KERNEL_UNEXPECTED_001` + `kernel.invocation.unhandled_exception` 失败、没有载荷：外部字节放进响应之前先用 `utf8.ValidString` 核对或 `strings.ToValidUTF8` 换掉（ADR-0318、ADR-0319）
 - `Result[T].MarshalJSON` 与 `(*Error).MarshalJSON` 遇到不是合法 UTF-8 的字符串（含编成 UTF-8 的孤立代理项）、从结果的根算起超过 64 层或原样嵌进去的文本有重复成员时返回 `PRIMITIVES_VALIDATION_001` 的 `FrameworkError`、不交出文本：放进结果与错误之前保证字符串是合法的 UTF-8（ADR-0320）
@@ -30,6 +31,7 @@
 - **新增** `plugin.Options.Logger` 与 `operation.WithLogger`：运行时、调用器与插件自己的日志进同一个日志器
 - **新增** `invocation.NewWithCancel` 与 `Context.WithContext`：插件运行时每次调用与投递结束时归还截止时间的定时器，长寿命的 parent 上不再越积越多
 - **新增** `operation.Registry.Len`、`operation.MaxIDLength`、`primitives.NewFrameworkError`、`primitives.BindMaybe`、`Maybe.String` 与 `(*Error).Unwrap`
+- **新增** 清单的可选成员 `nodeRoles`（`manifest.Manifest.NodeRoles`、`manifest.IsNodeRole`、`MaxNodeRoleLength` 与 `MessageNodeRolesNotAllowed`）：读取、核对与写出与宿主一致，写出排在 `activation` 之后、空时不写（ADR-0370）
 - **修复** 宿主写来的信封 `time` 读不出时投递以 `InvalidArgument` 拒绝（ADR-0306）
 - **修复** 插件写给宿主的错误细节写不出（非法 UTF-8、超过 64 层、重复成员）时这个错误不带细节、其余字段照写，不再写成 U+FFFD 或 `\ud800`（ADR-0320）
 - **修复** 操作的响应里嵌着写不出的 `Result` 或 `Error` 时以 `kernel.invocation.unhandled_exception` 结束、不带 `inner`（ADR-0320）
@@ -40,7 +42,7 @@
 - **调整** 清单 `activation` 里 `onEvent:` 的模式可以带下划线（ADR-0276）
 - **调整** `examples/echo` 的 `events.list` 回显处理器拿到的信封（`envelopes`），黑盒运行器的用例 `event-envelope` 通过（ADR-0327）
 - **调整** `Host` 关闭之后（`Serve` 返回后）与被关闭切断的回调不再经 grpc-go，`reason` 由 `Cancelled: grpc: the client connection is closing` 改为与其他 SDK 相同的 `Unavailable: the host client is closed`；`Host.Close` 可以重复调用（ADR-0349）
-- **调整** 规范指针与一致性模块升到规范 `v1.0.0-rc.4`
+- **调整** 规范指针与一致性模块升到规范 `549aaa8`
 
 ## v0.2.0-rc.1（2026-11-21）
 

@@ -142,6 +142,7 @@ func kernelErrors(t *testing.T) map[string]*primitives.Error {
 	record(readManifest(`{` + base + `,"kind":"capability","provides":[{"id":"a.b","version":"1"},{"id":"a.b","version":"2"}]}`))
 	record(readManifest(`{` + base + `,"kind":"capability","requires":[{"id":"a.b","version":"1"},{"id":"a.b","version":"1"}]}`))
 	record(readManifest(`{` + base + `,"kind":"capability","bindings":[{"name":"db","type":"queue"},{"name":"db","type":"queue"}]}`))
+	record(readManifest(`{` + base + `,"kind":"plugin","isolation":"out-of-process","nodeRoles":["worker"]}`))
 	var missing *primitives.Error
 	if _, err := manifest.ReadFile(filepath.Join(t.TempDir(), "absent.json")); !errors.As(err, &missing) {
 		t.Fatalf("missing manifest: %v", err)

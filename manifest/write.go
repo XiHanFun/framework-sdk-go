@@ -77,6 +77,10 @@ func write(manifest *Manifest) []byte {
 	w.member("health").texts(contributes.Health)
 	w.end('}')
 	w.member("activation").texts(manifest.EffectiveActivation())
+	// nodeRoles 与别的列表不同，空时不写：读取不收空数组，没有它的清单写出的文本不变（RFC-0002「写出」，ADR-0370）
+	if len(manifest.NodeRoles) > 0 {
+		w.member("nodeRoles").texts(manifest.NodeRoles)
+	}
 	w.member("permissions").texts(manifest.Permissions)
 	if manifest.Entry != nil {
 		w.member("entry").text(*manifest.Entry)

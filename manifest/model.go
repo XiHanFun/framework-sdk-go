@@ -35,6 +35,8 @@ const (
 	MessageDuplicateRequires = "primitives.manifest.duplicate_requires"
 	// MessageDuplicateBindings：bindings 的名字重复，参数 {id}
 	MessageDuplicateBindings = "primitives.manifest.duplicate_bindings"
+	// MessageNodeRolesNotAllowed：插件清单写了 nodeRoles，参数 {id}（ADR-0370）
+	MessageNodeRolesNotAllowed = "primitives.manifest.node_roles_not_allowed"
 )
 
 // 这些键的 en-US 默认模板，逐字照 .NET 的 Kernel 与 Primitives 语言文件
@@ -49,6 +51,7 @@ func init() {
 		MessageDuplicateProvides:   "Manifest '{id}' declares the same capability ID more than once in 'provides'.",
 		MessageDuplicateRequires:   "Manifest '{id}' declares the same capability ID more than once in 'requires'.",
 		MessageDuplicateBindings:   "Manifest '{id}' declares the same binding name more than once in 'bindings'.",
+		MessageNodeRolesNotAllowed: "Plugin manifest '{id}' must not declare 'nodeRoles'.",
 	})
 }
 
@@ -191,7 +194,8 @@ type Contributions struct {
 }
 
 // Manifest 是一份清单；字段顺序与 Schema 一致。可选的字符串 Package 与 Entry 用指针：nil 表示没写，指向空串表示写了空串，
-// Write 照样写出 "package": ""（RFC-0002「写出」，与 .NET 一致；用 Text 取指针）
+// Write 照样写出 "package": ""（RFC-0002「写出」，与 .NET 一致；用 Text 取指针）。NodeRoles 是特性需要的节点角色：空表示不限，
+// 每一项合 IsNodeRole、不重复，插件清单不得声明（RFC-0002「节点角色」，ADR-0370）
 type Manifest struct {
 	Schema      string                  `json:"$schema,omitempty"`
 	ID          string                  `json:"id"`
@@ -207,6 +211,7 @@ type Manifest struct {
 	Bindings    []Binding               `json:"bindings,omitempty"`
 	Contributes *Contributions          `json:"contributes,omitempty"`
 	Activation  []string                `json:"activation,omitempty"`
+	NodeRoles   []string                `json:"nodeRoles,omitempty"`
 	Permissions []string                `json:"permissions,omitempty"`
 	Entry       *string                 `json:"entry,omitempty"`
 }
@@ -262,8 +267,8 @@ func trimBOM(data []byte) []byte {
 // Validate 核对清单：先按 Schema 核对它写出的形态（Write 的文本），不合时为 PRIMITIVES_VALIDATION_001 + kernel.manifest.invalid，
 // reason 是路径；再按跨字段约束，顺序是插件没有 isolation（primitives.manifest.isolation_required）→ 非插件写了 isolation 或
 // permissions（isolation_not_allowed）→ provides 重复（duplicate_provides）→ requires 重复（duplicate_requires）→ bindings 的
-// 名字重复（duplicate_bindings），参数都只有 {id}，码是 PRIMITIVES_VALIDATION_001（与 .NET Manifest.Validate 一致；Read 改为
-// KERNEL_CAPABILITY_006）。返回的错误是 *primitives.Error
+// 名字重复（duplicate_bindings）→ 插件写了 nodeRoles（node_roles_not_allowed，ADR-0370），参数都只有 {id}，码是
+// PRIMITIVES_VALIDATION_001（与 .NET Manifest.Validate 一致；Read 改为 KERNEL_CAPABILITY_006）。返回的错误是 *primitives.Error
 func (m *Manifest) Validate() error {
 	root, problem := jsontext.Parse(write(m))
 	if problem != nil {
@@ -309,6 +314,10 @@ func (m *Manifest) constraints() *primitives.Error {
 			return fail(MessageDuplicateBindings)
 		}
 		seen[binding.Name] = true
+	}
+	// 插件在哪个节点上加载由插件宿主的配置决定，排在已有约束之后，以前的清单报出的错误不变（RFC-0002「节点角色」第 7 条）
+	if m.Kind == KindPlugin && len(m.NodeRoles) > 0 {
+		return fail(MessageNodeRolesNotAllowed)
 	}
 	return nil
 }
@@ -371,6 +380,8 @@ func convert(root *jsontext.Value) *Manifest {
 			manifest.Contributes = convertContributions(value)
 		case "activation":
 			manifest.Activation = texts(value)
+		case "nodeRoles":
+			manifest.NodeRoles = texts(value)
 		case "permissions":
 			manifest.Permissions = texts(value)
 		case "entry":
@@ -442,7 +453,7 @@ func versionOf(text string) InterfaceVersion {
 }
 
 // Write 按 RFC-0002「写出」的排版写出清单（ADR-0236，各语言逐字相同）：两个空格缩进、换行只用 LF、末尾不换行、成员名与值之间是 ": "，
-// 空数组写 []，非空数组每项一行；成员顺序固定，可选成员（package、isolation、config、schema、entry）没有值时不写，其余总写，
+// 空数组写 []，非空数组每项一行；成员顺序固定，可选成员（package、isolation、config、schema、nodeRoles、entry）没有值时不写，其余总写，
 // role 缺省写 provider，activation 缺省写 ["onStartup"]，$schema 固定；可选字符串写了空串时照写；接口版本写不带 ^ 的十进制，字符串只转义必须转义的字符。
 // 与 .NET 的 ManifestReader.Write 一样不做校验；manifest 为 nil 时返回 FrameworkError
 func Write(manifest *Manifest) ([]byte, error) {
