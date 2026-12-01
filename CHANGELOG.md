@@ -2,7 +2,7 @@
 
 本页记录 `github.com/xihanfun/framework-sdk-go` 各版本中使用者可感知的变更，每条标注 **新增 / 修复 / 优化 / 调整 / 移除** 类别；仓库自身的 CI、测试与构建脚本不列入。版本就是仓库的 git 标签，详细说明见文档站 [Go SDK](https://framework.docs.xihanfun.com/sdks/go) 的「破坏性改动与迁移」。
 
-## 未发布
+## v1.0.0（2026-12-01）
 
 ### 升级须知
 
@@ -25,6 +25,7 @@
 
 ### 变更
 
+- **调整** 首个正式版，钉规范 `v1.0.0`，成熟度由 Experimental 改为 Stable（RFC-0024）
 - **新增** `plugin.Binding.Properties`：`Configure` 下发的绑定属性交给配置回调（ADR-0285）
 - **新增** `plugin.Envelope.DataSchema`：发布与投递原样带上 CloudEvents `dataschema`（ADR-0305）
 - **新增** `plugin.EventDelivery` 与 `EventDeliveryOf(ctx)`：事件处理器拿得到这次投递的方式与尝试次数
@@ -42,7 +43,6 @@
 - **调整** 清单 `activation` 里 `onEvent:` 的模式可以带下划线（ADR-0276）
 - **调整** `examples/echo` 的 `events.list` 回显处理器拿到的信封（`envelopes`），黑盒运行器的用例 `event-envelope` 通过（ADR-0327）
 - **调整** `Host` 关闭之后（`Serve` 返回后）与被关闭切断的回调不再经 grpc-go，`reason` 由 `Cancelled: grpc: the client connection is closing` 改为与其他 SDK 相同的 `Unavailable: the host client is closed`；`Host.Close` 可以重复调用（ADR-0349）
-- **调整** 规范指针与一致性模块升到规范 `v1.0.0`
 
 ## v0.2.0-rc.1（2026-11-21）
 
