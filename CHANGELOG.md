@@ -6,6 +6,7 @@
 
 ### 升级须知
 
+- 依赖由子目录模块 `github.com/xihanfun/framework-spec/conformance` 换成规范仓库根的模块 `github.com/xihanfun/framework-spec`：升级后执行 `go mod edit -droprequire github.com/xihanfun/framework-spec/conformance` 再 `go mod tidy`，否则 Go 仍从旧模块解析 `…/conformance/rules`、按旧的规范规则编译（ADR-0372）
 - `plugin.Envelope.Time` 由 `string` 改为 `*time.Time`（nil 是没有），`plugin.FromProtoEnvelope` 改为返回 `(Envelope, bool)`：发布处把 `Time: t.UTC().Format(time.RFC3339Nano)` 改成 `Time: &t`，读 `envelope.Time` 的先判 nil，调用 `FromProtoEnvelope` 的接住第二个返回值（ADR-0306）
 - `plugin.Binding` 新增 `Properties` 后不再可比较，经 `fmt`、`slog` 与 `json.Marshal` 写出时只有绑定名、类型与属性名：`==` 与作 map 键的地方改为逐字段比较，不带字段名的复合字面量补上字段名，要主值的直接读 `binding.Value`（ADR-0285）
 - `plugin.Envelope` 新增 `DataSchema`：不带字段名的 `Envelope` 复合字面量补上字段名（ADR-0305）
