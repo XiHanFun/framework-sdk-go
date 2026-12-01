@@ -13,13 +13,13 @@ description: 为 framework-sdk-go 准备版本、核对规范钉在标签上、�
 
 ## 发版核对与工作流
 
-- `scripts/release-check.sh <标签> [<提交>]` 核对要打标签的那个提交（缺省为标签指向的提交，标签还没打时为 `HEAD`）：① 标签是 `v<语义化版本>`；② 提交在 `origin/main` 的历史里，预发布与正式版都只从 `main` 发；③ 标签号等于 `SDKVersion`；④ `spec/` 正好在规范标签上；⑤ `go.mod` 的一致性模块是同一提交上的 `conformance/` 标签版本。它要联网取 `origin/main` 与规范仓库的远端标签。
+- `scripts/release-check.sh <标签> [<提交>]` 核对要打标签的那个提交（缺省为标签指向的提交，标签还没打时为 `HEAD`）：① 标签是 `v<语义化版本>`；② 提交在 `origin/main` 的历史里，预发布与正式版都只从 `main` 发；③ 标签号等于 `SDKVersion`；④ `spec/` 正好在规范标签上；⑤ `go.mod` 的规范模块 `github.com/xihanfun/framework-spec` 是 `spec/` 所在提交上的规范标签版本。它要联网取 `origin/main` 与规范仓库的远端标签。
 - 推送 `v*` 标签触发 `.github/workflows/release.yml`：guard 用同一份脚本复核，通过后让 `proxy.golang.org` 取一次这个版本（pkg.go.dev 随之收录）。工作流不建 GitHub Release，与 XiHan.Framework 相同，标签推送后手动建（见「步骤」）。
 - 标签推上去版本就已发布，guard 拦不住，只能报红；所以打标签之前必须先在本地跑通 `release-check.sh`。guard 报红时不删标签（代理可能已经缓存），改正之后发下一个号。
 
 ## 与规范标签的关系（RFC-0024「实现钉规范」）
 
-- 发预发布或正式版时，`spec/` 子模块必须正好在规范的某个标签上，`go.mod` 里的一致性模块必须是同一提交上 `conformance/vX.Y.Z` 标签对应的版本，不能是伪版本。
+- 发预发布或正式版时，`spec/` 子模块必须正好在规范的某个标签上，`go.mod` 里的规范模块 `github.com/xihanfun/framework-spec` 必须是同一提交上的规范标签版本，不能是伪版本（规范 `v1.0.1` 起一致性包在仓库根的模块里，不再有 `conformance/` 标签，ADR-0372）。
 - 正式版只能钉规范的正式版标签（不带预发布后缀），预发布可以钉 `vX.Y.Z-rc.N`。
 - 规范还没有对应标签时，先在规范仓库打标签（同样要用户明确要求），再按 `AGENTS.md`「升规范指针」把子模块与 `go.mod` 指过去。
 - 文档页「一致性」写明钉的规范、认领的档与缺口；成熟度到 Stable 需要认领的档没有缺口、运行器全部通过，且已有钉在规范正式版标签上的发布版。

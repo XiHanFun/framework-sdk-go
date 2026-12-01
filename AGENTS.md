@@ -13,7 +13,7 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 | Go | `go.mod` 的 `go` 指令（CI 以 `go-version-file: go.mod` 安装；指令带补丁号时装的就是那一版，不是该次版本的最新补丁） | 编译、测试与运行器 |
 | gRPC 与 protobuf | `google.golang.org/grpc`、`google.golang.org/protobuf`，以 `go.mod` 为准 | 插件协议 `xihan.plugin.v1` |
 | go-winio | `github.com/Microsoft/go-winio`，以 `go.mod` 为准 | Windows 命名管道的监听与回调 |
-| 一致性模块 | `github.com/xihanfun/framework-spec/conformance`，`go.mod` 钉的版本与 `spec/` 子模块是同一个规范提交 | 内嵌的向量与档表、规范规则 `rules`、黑盒运行器 `xihan-conformance` |
+| 规范模块 | `github.com/xihanfun/framework-spec`（规范仓库根的模块，一致性包是 `…/conformance`，ADR-0372），`go.mod` 钉的版本与 `spec/` 子模块是同一个规范提交 | 内嵌的向量与档表、规范规则 `rules`、黑盒运行器 `xihan-conformance` |
 | buf、protoc-gen-go、protoc-gen-go-grpc | 版本以 `.github/workflows/ci.yml` 为准 | 从 `spec/plugin/plugin.proto` 生成 `plugin/v1` |
 | gofmt、go vet | Go 工具链自带 | 格式与静态检查 |
 | staticcheck | 版本以 `.github/workflows/ci.yml` 为准 | 静态检查（未使用的代码、可疑写法等） |
@@ -82,7 +82,7 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 | 测试 | `go test ./...`（Linux 上 CI 加 `-race`，它需要 cgo） |
 | 依赖漏洞扫描 | `govulncheck ./...`（照 `ci.yml`「govulncheck」一步的版本 `go install`；升依赖之后必跑。本机工具链不是最新补丁时会报标准库的漏洞，那些随工具链升级修复，要看的是依赖里的） |
 | 全部门禁 | `buf generate && test -z "$(git status --porcelain -- plugin/v1)" && test -z "$(gofmt -l .)" && go vet ./... && staticcheck ./... && go test ./...` |
-| 安装黑盒运行器 | `go install github.com/xihanfun/framework-spec/conformance/cmd/xihan-conformance@<go.mod 里一致性模块的版本>` |
+| 安装黑盒运行器 | `go install github.com/xihanfun/framework-spec/conformance/cmd/xihan-conformance@<go.mod 里规范模块的版本>` |
 | 黑盒运行器 | `xihan-conformance plugin --dir <插件目录> --exclude echoes.crash --sample 'echoes.create={"text":"x"}'` |
 | 发版核对 | `bash scripts/release-check.sh vX.Y.Z main`（打标签之前跑，联网取 `origin/main` 与规范的远端标签） |
 
@@ -90,7 +90,7 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 
 ## 规范与一致性
 
-- 规范是事实源：以 `spec/` 子模块钉的提交为准，`go.mod` 里的一致性模块指向同一个提交。`spec/` 供阅读规范与 `buf generate` 使用；测试读的向量与档表是一致性模块内嵌的那一份（`conformance.Vectors`、`conformance.Profiles()` 与类型化入口），不经 submodule 读。
+- 规范是事实源：以 `spec/` 子模块钉的提交为准，`go.mod` 里的规范模块指向同一个提交。`spec/` 供阅读规范与 `buf generate` 使用；测试读的向量与档表是一致性模块内嵌的那一份（`conformance.Vectors`、`conformance.Profiles()` 与类型化入口），不经 submodule 读。
 - .NET（XiHan.Framework）是参考实现，行为与它一致：向量的期望值由 .NET 算出；内核错误的码、键与参数与 .NET 相同，en-US 默认模板逐字照 .NET 的语言文件；插件运行时的 10 种区域译文与 `XiHan.Framework.Plugins.Protocol` 的语言文件相同。不随 `encoding/json` 等 Go 库的习惯。
 - 向量回放与一致性档（RFC-0024）：本 SDK 认领 `core`、`plugin` 与 `provider:caching.distributed@1`。`vectors_test.go` 按 `conformance.Profiles()` 的档表核对，认领的档要求的每个向量要么被测试回放（列在 `replayedVectors`，注明回放它的测试），要么列进 `gaps` 并写明理由；规范在认领的档里新增向量时这个测试失败。
 - 规范没写到的行为不自行发明：停下来向用户报告差异，提出规范文字，在 framework-spec 提交（本地克隆 `../framework-spec`）。只属于 Go 的选择（规范不规定的 Go 类型怎样处理）记为 XiHan.Framework 的 ADR 补充，并写进文档页，前例是 ADR-0236 的补充。
@@ -100,7 +100,7 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 
 1. 规范的改动先在 framework-spec 提交。
 2. 子模块指到新提交：`git -C spec fetch origin && git -C spec checkout <哈希>`；规范提交还没推送时从本地克隆取：`git -C spec fetch "$PWD/../framework-spec" dev && git -C spec checkout <哈希>`。
-3. 一致性模块升到同一提交的伪版本：`go get github.com/xihanfun/framework-spec/conformance@<哈希>`。规范提交还没推送时，模块代理解析不到它，只在这一条命令的环境里从本地克隆解析，不写进 git 配置：
+3. 规范模块升到同一提交的伪版本：`go get github.com/xihanfun/framework-spec@<哈希>`。规范提交还没推送时，模块代理解析不到它，只在这一条命令的环境里从本地克隆解析，不写进 git 配置：
 
    ```bash
    GOPRIVATE=github.com/xihanfun/framework-spec \
@@ -108,7 +108,7 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
    GIT_CONFIG_KEY_0="url.file:///E:/Repository/XiHanFun/framework-spec.insteadOf" \
    GIT_CONFIG_VALUE_0="https://github.com/xihanfun/framework-spec" \
    GIT_CONFIG_KEY_1="protocol.file.allow" GIT_CONFIG_VALUE_1="always" \
-   go get github.com/xihanfun/framework-spec/conformance@<哈希>
+   go get github.com/xihanfun/framework-spec@<哈希>
    ```
 
    `file:///` 后面是本机克隆的绝对路径，换机器时照实改。推送本仓库之前，规范的提交必须已推送，否则 CI 解析不到这个伪版本。

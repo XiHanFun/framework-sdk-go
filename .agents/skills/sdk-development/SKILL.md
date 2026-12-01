@@ -13,7 +13,7 @@ description: 设计、实现、重构或对齐 framework-sdk-go 的原语、清�
 git status --short --branch
 git log -5 --oneline
 git -C spec log -1 --oneline
-go list -m github.com/xihanfun/framework-spec/conformance
+go list -m github.com/xihanfun/framework-spec
 ```
 
 `spec/` 的提交与 `go.mod` 里一致性模块的伪版本应是同一个规范提交；不一致时先按 `AGENTS.md`「升规范指针」对齐，再动代码。

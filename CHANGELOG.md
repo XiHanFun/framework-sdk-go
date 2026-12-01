@@ -25,7 +25,8 @@
 
 ### 变更
 
-- **调整** 首个正式版，钉规范 `v1.0.0`，成熟度由 Experimental 改为 Stable（RFC-0024）
+- **调整** 首个正式版，钉规范 `v1.0.1`，成熟度由 Experimental 改为 Stable（RFC-0024）
+- **调整** 依赖规范仓库根的模块 `github.com/xihanfun/framework-spec`，不再依赖子目录模块 `github.com/xihanfun/framework-spec/conformance`（ADR-0372）
 - **新增** `plugin.Binding.Properties`：`Configure` 下发的绑定属性交给配置回调（ADR-0285）
 - **新增** `plugin.Envelope.DataSchema`：发布与投递原样带上 CloudEvents `dataschema`（ADR-0305）
 - **新增** `plugin.EventDelivery` 与 `EventDeliveryOf(ctx)`：事件处理器拿得到这次投递的方式与尝试次数

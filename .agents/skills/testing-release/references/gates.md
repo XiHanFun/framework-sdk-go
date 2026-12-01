@@ -20,7 +20,7 @@
 `examples/echo/echo_test.go` 与 `examples/cache/cache_test.go`：
 
 1. `go build` 插件到临时目录，写入同一份清单。
-2. `go list -m -f '{{.Version}}' github.com/xihanfun/framework-spec/conformance` 取 `go.mod` 的版本，`go install` 运行器到临时 `GOBIN`。
+2. `go list -m -f '{{.Version}}' github.com/xihanfun/framework-spec` 取 `go.mod` 的版本，`go install` 运行器到临时 `GOBIN`。
 3. 以独立进程运行 `xihan-conformance plugin --dir <目录> --json --quiet`，带 `--config`、`--sample`、`--exclude`。
 4. 核对用例序列等于 `xihan-conformance help` 输出里 `cases: ` 一行的全集；跳过只允许 `expectedSkips` 里的（echo 没有，cache 只有 `event`）。
 

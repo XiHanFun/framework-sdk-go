@@ -26,7 +26,7 @@ description: 实现、修复或审查 framework-sdk-go 的进程外插件运行�
 ## 黑盒运行器
 
 ```bash
-go install github.com/xihanfun/framework-spec/conformance/cmd/xihan-conformance@<go.mod 里一致性模块的版本>
+go install github.com/xihanfun/framework-spec/conformance/cmd/xihan-conformance@<go.mod 里规范模块的版本>
 xihan-conformance plugin --dir <插件目录> --exclude echoes.crash --sample 'echoes.create={"text":"x"}' --envelopes events.list
 ```
 

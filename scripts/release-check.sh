@@ -9,13 +9,13 @@
 #   ② 提交在 origin/main 的历史里：预发布与正式版都从 main 发；
 #   ③ 标签号就是提交里声明的版本：primitives/framework.go 的 SDKVersion（插件握手时上报的 SDK 版本）；
 #   ④ spec 子模块正好在规范的标签上：预发布可钉规范的 vX.Y.Z-rc.N，正式版只钉规范的正式版标签；
-#   ⑤ go.mod 里的一致性模块是同一提交上 conformance/vX.Y.Z 标签的版本，不是伪版本。
+#   ⑤ go.mod 里的规范模块（仓库根的 github.com/xihanfun/framework-spec，一致性包在它里面）是同一提交上规范标签的版本，不是伪版本。
 #
 # Go 模块随标签发布，代理一旦取过就收不回，所以 ①～⑤ 要在打标签之前就核对通过。
 set -euo pipefail
 
 spec_remote="${SPEC_REMOTE:-https://github.com/XiHanFun/framework-spec.git}"
-conformance_module="github.com/xihanfun/framework-spec/conformance"
+spec_module="github.com/xihanfun/framework-spec"
 
 fail() {
   if [ -n "${GITHUB_ACTIONS:-}" ]; then
@@ -65,7 +65,7 @@ fi
 echo "通过：SDKVersion 是 $version"
 
 # ④ spec 子模块钉在规范标签上：读树里记的指针，到规范仓库的远端标签里找指向它的；
-#    附注标签看剥开后的 ^{} 行，conformance/ 前缀的 Go 模块标签不算
+#    附注标签看剥开后的 ^{} 行
 pinned="$(git ls-tree "$commit" spec | awk '$2 == "commit" { print $3 }')"
 [ -n "$pinned" ] || fail "提交里没有 spec 子模块。"
 remote_tags="$(git ls-remote --tags "$spec_remote")" || fail "取不到规范仓库 $spec_remote 的标签。"
@@ -81,20 +81,20 @@ fi
 spec_tag="$(printf '%s\n' "$spec_tags" | tail -n 1)"
 echo "通过：spec 在规范标签 $(printf '%s\n' "$spec_tags" | tr '\n' ' ')上"
 
-# ⑤ go.mod 的一致性模块：要是同一提交上的 conformance/ 标签，伪版本说不清实现的是哪一版规范
-required="$(git show "$commit:go.mod" | awk -v module="$conformance_module" '{ for (i = 1; i < NF; i++) if ($i == module) { print $(i + 1); exit } }')"
-[ -n "$required" ] || fail "go.mod 里没有 $conformance_module。"
-if ! printf '%s\n' "$remote_tags" | awk -v sha="$pinned" -v ref="refs/tags/conformance/$required" '$1 == sha && ($2 == ref || $2 == ref "^{}") { found = 1 } END { exit !found }'; then
-  fail "go.mod 里的 $conformance_module $required 不是 spec 所在提交 $pinned 上的 conformance/ 标签。改成 go get $conformance_module@<规范标签>，再发版。"
+# ⑤ go.mod 的规范模块：要是 spec 所在提交上的规范标签，伪版本说不清实现的是哪一版规范（ADR-0372）
+required="$(git show "$commit:go.mod" | awk -v module="$spec_module" '{ for (i = 1; i < NF; i++) if ($i == module) { print $(i + 1); exit } }')"
+[ -n "$required" ] || fail "go.mod 里没有 $spec_module。"
+if ! printf '%s\n' "$spec_tags" | grep -qxF -- "$required"; then
+  fail "go.mod 里的 $spec_module $required 不是 spec 所在提交 $pinned 上的规范标签。改成 go get $spec_module@<规范标签>，再发版。"
 fi
 case "$required" in
   *-*)
     if [ "$prerelease" = false ]; then
-      fail "正式版的 go.mod 要钉一致性模块的正式版标签，现在是 $required。"
+      fail "正式版的 go.mod 要钉规范模块的正式版标签，现在是 $required。"
     fi
     ;;
 esac
-echo "通过：go.mod 的一致性模块是 $required"
+echo "通过：go.mod 的规范模块是 $required"
 
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
   {

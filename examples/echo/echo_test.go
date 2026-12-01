@@ -16,8 +16,8 @@ import (
 	"github.com/xihanfun/framework-sdk-go/examples/echo"
 )
 
-// conformanceModule 是规范仓库的一致性模块；黑盒运行器从它安装。
-const conformanceModule = "github.com/xihanfun/framework-spec/conformance"
+// specModule 是规范仓库根的 Go 模块（ADR-0372），一致性包与黑盒运行器都在它里面。
+const specModule = "github.com/xihanfun/framework-spec"
 
 // result 是运行器 --json 输出的一项。
 type result struct {
@@ -44,9 +44,9 @@ func TestEchoPassesTheConformanceSuite(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	version := strings.TrimSpace(run(t, ctx, nil, "go", "list", "-m", "-f", "{{.Version}}", conformanceModule))
+	version := strings.TrimSpace(run(t, ctx, nil, "go", "list", "-m", "-f", "{{.Version}}", specModule))
 	gobin := t.TempDir()
-	run(t, ctx, []string{"GOBIN=" + gobin}, "go", "install", conformanceModule+"/cmd/xihan-conformance@"+version)
+	run(t, ctx, []string{"GOBIN=" + gobin}, "go", "install", specModule+"/conformance/cmd/xihan-conformance@"+version)
 	runner := filepath.Join(gobin, "xihan-conformance"+binarySuffix())
 
 	command := exec.CommandContext(ctx, runner, "plugin", "--dir", directory, "--json", "--quiet",
