@@ -21,7 +21,7 @@ description: 实现、修复或审查 framework-sdk-go 的进程外插件运行�
 2. 规范的判定（握手行、端点、截止时间、回调状态映射、读入错误）调用一致性模块的 `rules`，不另写。
 3. 改了 `spec/plugin/plugin.proto` 或升了规范指针就 `buf generate`，`plugin/v1` 不手改；CI 以 `git status --porcelain -- plugin/v1` 判断生成物与规范一致。
 4. 运行时自己的消息键在 `plugin/messages.go` 与 `plugin/Localization/`（10 种区域，译文与 .NET 相同），不随握手发送。
-5. 改完跑 `go test ./plugin/... ./examples/...`；`examples/echo` 的测试用黑盒运行器跑全部用例，任何跳过都算失败。
+5. 改完依次跑 `go test ./plugin`、`go test ./examples/echo`、`go test ./examples/cache`，一次一个；`examples/echo` 的测试用黑盒运行器跑全部用例，任何跳过都算失败。
 
 ## 黑盒运行器
 

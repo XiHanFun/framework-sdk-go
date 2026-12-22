@@ -39,7 +39,7 @@ go list -m github.com/xihanfun/framework-spec
 
 ## 完成条件
 
-1. `gofmt -l .` 为空，`go vet ./...` 与 `go test ./...` 通过。
+1. 受影响的包逐个 `go test ./<包>` 通过（绝对禁止全量单测，见 `AGENTS.md`「分开跑，禁止全量」），之后 `gofmt -l .` 为空，`go vet ./...` 通过。
 2. 新的或改动的向量都被回放：`vectors_test.go` 的 `replayedVectors` 注明回放它的测试，不能回放的列进 `gaps` 写理由。
 3. 新消息键有常量与 `Localization/<区域>.json` 里的模板；文档注释是中文、注明规范章节。
 4. 公开 API 或可观察行为变化时，XiHan.Framework 的 `docs/sdks/go.md` 已同步对应章节与「破坏性改动与迁移」（另一个仓库，单独提交）。

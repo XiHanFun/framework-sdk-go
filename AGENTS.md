@@ -79,9 +79,9 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 | 生成物检查 | `buf generate` 后 `git status --porcelain -- plugin/v1` 输出为空 |
 | 格式 | `gofmt -l .` 输出为空 |
 | 静态检查 | `go vet ./...` 与 `staticcheck ./...`（照 `ci.yml`「staticcheck」一步的版本 `go install`） |
-| 测试 | `go test ./...`（Linux 上 CI 加 `-race`，它需要 cgo） |
+| 测试（一次一个包，不跑 `./...`） | `go test ./<包>`，如 `go test ./manifest`；根包的向量覆盖用 `go test .`（Linux 上 CI 加 `-race`，它需要 cgo） |
 | 依赖漏洞扫描 | `govulncheck ./...`（照 `ci.yml`「govulncheck」一步的版本 `go install`；升依赖之后必跑。本机工具链不是最新补丁时会报标准库的漏洞，那些随工具链升级修复，要看的是依赖里的） |
-| 全部门禁 | `buf generate && test -z "$(git status --porcelain -- plugin/v1)" && test -z "$(gofmt -l .)" && go vet ./... && staticcheck ./... && go test ./...` |
+| 全部门禁（受影响包的测试通过后再跑；全部测试只由 CI 跑） | `buf generate && test -z "$(git status --porcelain -- plugin/v1)" && test -z "$(gofmt -l .)" && go vet ./... && staticcheck ./...` |
 | 安装黑盒运行器 | `go install github.com/xihanfun/framework-spec/conformance/cmd/xihan-conformance@<go.mod 里规范模块的版本>` |
 | 黑盒运行器 | `xihan-conformance plugin --dir <插件目录> --exclude echoes.crash --sample 'echoes.create={"text":"x"}'` |
 | 发版核对 | `bash scripts/release-check.sh vX.Y.Z main`（打标签之前跑，联网取 `origin/main` 与规范的远端标签） |
@@ -130,6 +130,18 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 
 ## 测试
 
+### 分开跑，禁止全量
+
+本机跑测试必须分开，一次只跑一个包，跑完一个再跑下一个；绝对禁止全量单测，它会占满开发机。
+
+- 用 `go test ./<包>`，只跑几个用例加 `-run <用例名>`；不跑 `go test ./...`，也不在一条命令里写几个包。
+- 不用别的写法凑出全量：不写循环把所有包依次跑完，不同时开几个测试命令。
+- 只跑改动影响到的包：先跑被改的包，动了 `primitives`、`internal/` 或公开面再逐个跑依赖它的包；动了向量、规范指针跑根包 `go test .`，动了 `plugin` 另跑 `./examples/echo` 与 `./examples/cache`。没跑的如实写明。
+- 先测试，后门禁：等受影响的测试跑完、结果出来并通过，再跑生成物检查、`gofmt`、`go vet` 与 `staticcheck`；测试运行时不同时跑它们，测试红了先修。
+- 中途停掉测试后，确认它起的子进程也退出了。全部测试都过一遍只由 CI 做。
+
+### 写法
+
 - 修改哪个包，就在那个包添加或更新 `*_test.go`；优先验证公开可观察行为、错误码与消息键、取消与截止时间、边界与容量。
 - 向量回放：回放测试读一致性模块的类型化入口，命名如 `TestXxxFollowsTheVectors`，新回放的文件加进 `vectors_test.go` 的 `replayedVectors` 并注明测试名。
 - 插件运行时用黑盒运行器跑全部用例：`examples/echo`、`examples/cache` 的测试构建插件、按 `go.mod` 的版本安装运行器并以独立进程运行它，用例序列必须等于运行器的全集，名单外的跳过算失败；CI 在 Linux 与 Windows 上都跑。
@@ -162,11 +174,12 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 - Conventional Commits：`<type>(<scope>): <中文说明>`，scope 用本仓库的包名（`primitives`、`manifest`、`invocation`、`pipeline`、`operation`、`plugin`、`caching`、`examples`、`conformance`）或 `spec`、`docs`、`build`、`ci`。
 - 提交信息只写一行标题，不写正文。说明一句话讲这次改动的结果，不超过 40 个字（汉字、字母、数字、标点各算一个，末尾的 `（ADR-NNNN）` 不计）；不再用「：」「；」往下展开，不罗列文件、成员、取值与改前改后，不写测试数量与门禁结果，这些细节写进 文档页、ADR 或 PR 描述。细则见 `commit-msg` 技能。
 - 保留他人已有和无关的改动；只暂存自己的文件，不 reset、checkout 或清理别人的改动。
-- 提交前检查 `git diff --check` 与相关门禁（至少 `gofmt -l .`、`go vet ./...` 与受影响包的测试）。
+- 提交前检查 `git diff --check` 与受影响包的测试（逐个跑，不跑全量），通过后再跑相关门禁（至少 `gofmt -l .` 与 `go vet ./...`）。
 - 不推送、不打标签、不发布，除非用户明确要求。
 
 ## 禁止事项
 
+- 不在本机跑全量单测。
 - 不在规范之外发明行为，不为迁就某个宿主或 Go 库的习惯偏离规范与 .NET 参考实现。
 - 不手改 `plugin/v1` 等生成物，不手改 `spec/` 子模块里的文件代替在 framework-spec 提交。
 - 不添加静默兜底、无限重试或无界内存集合。
