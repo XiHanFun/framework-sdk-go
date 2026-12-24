@@ -2,7 +2,7 @@
 
 <h1>XiHan Framework SDK for Go</h1>
 
-<h3>Out-of-process plugins and remote providers in Go, verified by the same conformance vectors as the .NET host</h3>
+<h3>Write out-of-process plugins in Go and plug them into a .NET host</h3>
 
 <p>
   <a href="https://github.com/XiHanFun/framework-sdk-go/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/XiHanFun/framework-sdk-go/ci.yml?branch=main&style=flat-square&label=CI" /></a>
@@ -23,7 +23,7 @@
 
 </div>
 
-The Go implementation of [XiHan Spec](https://github.com/XiHanFun/framework-spec): the primitives layer, manifests, the invocation context, the pipeline, operation contracts and the out-of-process plugin runtime, plus the plugin side of the `caching.distributed@1` remote provider. Use it to write Go plugins that run in the .NET host ([XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)), or to use the same primitives in Go applications; the spec lives in `spec/` as a submodule, and conformance is verified by the vectors and black-box runner of the spec repository.
+The Go SDK for XiHan Framework, implementing [XiHan Spec](https://github.com/XiHanFun/framework-spec). It includes primitives, manifests, the invocation context, the 11-stage pipeline, operation contracts and the plugin runtime, plus a remote provider for distributed caching (`caching.distributed@1`). Use it to write Go plugins that run in the .NET host ([XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)), or to use the same primitives in Go applications. It shares the .NET implementation's conformance vectors; the spec lives in `spec/` as a submodule, and conformance is verified by the vectors and black-box runner of the spec repository.
 
 ## Modules
 

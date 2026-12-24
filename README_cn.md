@@ -2,7 +2,7 @@
 
 <h1>XiHan Framework SDK for Go</h1>
 
-<h3>用 Go 写进程外插件与远程 Provider，与 .NET 宿主共用同一套一致性向量</h3>
+<h3>用 Go 开发进程外插件，接入 .NET 宿主运行</h3>
 
 <p>
   <a href="https://github.com/XiHanFun/framework-sdk-go/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/XiHanFun/framework-sdk-go/ci.yml?branch=main&style=flat-square&label=CI" /></a>
@@ -23,7 +23,7 @@
 
 </div>
 
-[XiHan Spec](https://github.com/XiHanFun/framework-spec) 的 Go 实现：原语层、清单、调用上下文、管道、操作契约与进程外插件运行时，以及 `caching.distributed@1` 远程 Provider 的插件侧。用它可以写在 .NET 宿主（[XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)）里运行的 Go 插件，也可以把同一套原语用在 Go 应用里；规范以 submodule 放在 `spec/`，一致性由规范仓库的向量与黑盒运行器验证。
+XiHan 框架的 Go SDK，按 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 实现。包含基础构件、清单、调用上下文、11 段执行管道、操作契约和插件运行时，还实现了分布式缓存的远程提供者（`caching.distributed@1`）。可以写在 .NET 宿主（[XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)）里运行的 Go 插件，也可以把同一套基础构件用在 Go 应用里。与 .NET 版共用同一套符合性向量，保证行为一致；规范以 submodule 放在 `spec/`，由规范仓库的向量与黑盒运行器验证。
 
 ## 模块
 
