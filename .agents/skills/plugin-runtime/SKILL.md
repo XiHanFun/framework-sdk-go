@@ -18,7 +18,7 @@ description: 实现、修复或审查 framework-sdk-go 的进程外插件运行�
 ## 做法
 
 1. 先读规范的对应小节与向量，再读 `plugin/` 里对应的文件和测试；.NET 宿主一侧在 `../XiHan.Framework/framework/src/XiHan.Framework.Plugins.OutOfProcess`，协议常量与运行时目录在 `XiHan.Framework.Plugins.Protocol`。
-2. 规范的判定（握手行、端点、截止时间、回调状态映射、读入错误）调用一致性模块的 `rules`，不另写。
+2. 规范的判定（握手行、端点、截止时间、回调状态映射、读入错误）调用 `internal/rules`，不另写。
 3. 改了 `spec/plugin/plugin.proto` 或升了规范指针就 `buf generate`，`plugin/v1` 不手改；CI 以 `git status --porcelain -- plugin/v1` 判断生成物与规范一致。
 4. 运行时自己的消息键在 `plugin/messages.go` 与 `plugin/Localization/`（10 种区域，译文与 .NET 相同），不随握手发送。
 5. 改完依次跑 `go test ./plugin`、`go test ./examples/echo`、`go test ./examples/cache`，一次一个；`examples/echo` 的测试用黑盒运行器跑全部用例，任何跳过都算失败。
@@ -26,8 +26,8 @@ description: 实现、修复或审查 framework-sdk-go 的进程外插件运行�
 ## 黑盒运行器
 
 ```bash
-go install github.com/xihanfun/framework-spec/conformance/cmd/xihan-conformance@<go.mod 里规范模块的版本>
-xihan-conformance plugin --dir <插件目录> --exclude echoes.crash --sample 'echoes.create={"text":"x"}' --envelopes events.list
+go build -C spec -o <输出路径>/xihan-conformance ./conformance/cmd/xihan-conformance
+<输出路径>/xihan-conformance plugin --dir <插件目录> --exclude echoes.crash --sample 'echoes.create={"text":"x"}' --envelopes events.list
 ```
 
 插件目录里要有 `xihan.manifest.json` 与 `entry` 指向的可执行文件。运行器自带一份协议生成代码，与本 SDK 的 `plugin/v1` 注册同一个 `plugin.proto`，不能链接进同一个二进制，所以测试以独立进程运行它，用例全集从它的 `help` 输出里 `cases: ` 一行读取。

@@ -8,7 +8,7 @@ import (
 
 	"github.com/xihanfun/framework-sdk-go/internal/jsoncodec"
 	"github.com/xihanfun/framework-sdk-go/internal/jsontext"
-	"github.com/xihanfun/framework-spec/conformance/rules"
+	"github.com/xihanfun/framework-sdk-go/internal/rules"
 )
 
 // Error 是可恢复失败的描述（RFC-0001 Error）：错误码面向程序，消息键与参数面向人；不可变，方法返回新值。

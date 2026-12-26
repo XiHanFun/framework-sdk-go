@@ -20,15 +20,14 @@
 `examples/echo/echo_test.go` 与 `examples/cache/cache_test.go`：
 
 1. `go build` 插件到临时目录，写入同一份清单。
-2. `go list -m -f '{{.Version}}' github.com/xihanfun/framework-spec` 取 `go.mod` 的版本，`go install` 运行器到临时 `GOBIN`。
+2. `go build -C spec` 从规范子模块构建运行器到临时目录。
 3. 以独立进程运行 `xihan-conformance plugin --dir <目录> --json --quiet`，带 `--config`、`--sample`、`--exclude`。
 4. 核对用例序列等于 `xihan-conformance help` 输出里 `cases: ` 一行的全集；跳过只允许 `expectedSkips` 里的（echo 没有，cache 只有 `event`）。
 
-这两个测试需要网络或模块缓存里有运行器的源码；`go` 不在 PATH 上时跳过。
+这两个测试需要检出 `spec/` 子模块，第一次构建运行器要能下载它的依赖；`go` 不在 PATH 上时跳过。
 
 ## 本机环境
 
 - Go 不在 shell 的 PATH 上（Windows 缺省装在 `C:\Program Files\Go`）时，Bash 里命令前加 `export PATH="/c/Program Files/Go/bin:$HOME/go/bin:$PATH"`；`$HOME/go/bin` 是 `go install` 的 buf 与生成器所在。
-- 国内拉依赖：`GOPROXY="https://goproxy.cn,direct" GOSUMDB="sum.golang.google.cn"`；跑 `examples/echo`、`examples/cache` 的测试另加 `GOPRIVATE=github.com/xihanfun/framework-spec`。
-- 规范提交还没推送、`go.mod` 指向它的伪版本时，按 `AGENTS.md`「升规范指针」只在当前命令的环境里从本地克隆解析。
+- 国内拉依赖：`GOPROXY="https://goproxy.cn,direct" GOSUMDB="sum.golang.google.cn"`。
 - `-race` 需要 cgo 与 C 编译器；Windows 上没有时不带 `-race`，由 CI 的 Linux 任务覆盖。只在 Unix 上编译的测试（`plugin/signal_unix_test.go`）同样由 Linux 任务覆盖；要在本机跑，用 WSL 或 Docker 官方镜像 `golang`（标签与 `go.mod` 的 `go` 指令一致）挂载仓库执行 `go test -race ./...`。

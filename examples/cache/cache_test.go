@@ -16,8 +16,8 @@ import (
 	"github.com/xihanfun/framework-sdk-go/examples/cache"
 )
 
-// specModule 是规范仓库根的 Go 模块（ADR-0372），一致性包与黑盒运行器都在它里面。
-const specModule = "github.com/xihanfun/framework-spec"
+// specDirectory 是规范子模块，相对本测试的目录；黑盒运行器从它里面构建。
+const specDirectory = "../../spec"
 
 // result 是运行器 --json 输出的一项。
 type result struct {
@@ -39,15 +39,13 @@ func TestCachePassesTheConformanceSuite(t *testing.T) {
 
 	directory := t.TempDir()
 	executable := filepath.Join(directory, "cache-go"+binarySuffix())
-	run(t, ctx, nil, "go", "build", "-o", executable, "./cmd/cache-go")
+	run(t, ctx, "go", "build", "-o", executable, "./cmd/cache-go")
 	if err := os.WriteFile(filepath.Join(directory, "xihan.manifest.json"), cache.Manifest, 0o600); err != nil {
 		t.Fatal(err)
 	}
 
-	version := strings.TrimSpace(run(t, ctx, nil, "go", "list", "-m", "-f", "{{.Version}}", specModule))
-	gobin := t.TempDir()
-	run(t, ctx, []string{"GOBIN=" + gobin}, "go", "install", specModule+"/conformance/cmd/xihan-conformance@"+version)
-	runner := filepath.Join(gobin, "xihan-conformance"+binarySuffix())
+	runner := filepath.Join(t.TempDir(), "xihan-conformance"+binarySuffix())
+	run(t, ctx, "go", "build", "-C", specDirectory, "-o", runner, "./conformance/cmd/xihan-conformance")
 
 	command := exec.CommandContext(ctx, runner, "plugin", "--dir", directory, "--json", "--quiet",
 		"--config", `{"defaultTimeToLiveSeconds":60,"maxEntries":1000}`,
@@ -104,7 +102,7 @@ var expectedSkips = map[string]string{
 	"event-envelope": "cache-go declares no subscription and no operation that echoes the delivered envelopes",
 }
 
-// runnerCases 返回运行器的全部用例名，即一致性模块 plugin 包导出的 AllCases，按执行顺序。
+// runnerCases 返回运行器的全部用例名，即规范仓库的 plugin 包导出的 AllCases，按执行顺序。
 // 测试不能直接引用 AllCases：那个包链接运行器自带的协议生成代码，与本 SDK 的 plugin/v1 注册同一个 plugin.proto，
 // 进同一个二进制就在初始化时 panic；运行器的用法说明（help）以 "cases: " 开头的一行逐项列出 AllCases，从这里读。
 func runnerCases(t *testing.T, ctx context.Context, runner string) []string {
@@ -126,10 +124,9 @@ func runnerCases(t *testing.T, ctx context.Context, runner string) []string {
 }
 
 // run 执行一个命令并返回 stdout；失败即终止测试。
-func run(t *testing.T, ctx context.Context, extraEnv []string, name string, args ...string) string {
+func run(t *testing.T, ctx context.Context, name string, args ...string) string {
 	t.Helper()
 	command := exec.CommandContext(ctx, name, args...)
-	command.Env = append(os.Environ(), extraEnv...)
 	var stdout, stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr

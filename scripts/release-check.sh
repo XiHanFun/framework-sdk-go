@@ -8,14 +8,12 @@
 #   ① 标签是 v<语义化版本>，带预发布后缀（v0.1.0-rc.1）的是预发布；
 #   ② 提交在 origin/main 的历史里：预发布与正式版都从 main 发；
 #   ③ 标签号就是提交里声明的版本：primitives/framework.go 的 SDKVersion（插件握手时上报的 SDK 版本）；
-#   ④ spec 子模块正好在规范的标签上：预发布可钉规范的 vX.Y.Z-rc.N，正式版只钉规范的正式版标签；
-#   ⑤ go.mod 里的规范模块（仓库根的 github.com/xihanfun/framework-spec，一致性包在它里面）是同一提交上规范标签的版本，不是伪版本。
+#   ④ spec 子模块正好在规范的标签上：预发布可钉规范的 vX.Y.Z-rc.N，正式版只钉规范的正式版标签。
 #
-# Go 模块随标签发布，代理一旦取过就收不回，所以 ①～⑤ 要在打标签之前就核对通过。
+# Go 模块随标签发布，代理一旦取过就收不回，所以 ①～④ 要在打标签之前就核对通过。
 set -euo pipefail
 
 spec_remote="${SPEC_REMOTE:-https://github.com/XiHanFun/framework-spec.git}"
-spec_module="github.com/xihanfun/framework-spec"
 
 fail() {
   if [ -n "${GITHUB_ACTIONS:-}" ]; then
@@ -80,21 +78,6 @@ if [ -z "$spec_tags" ]; then
 fi
 spec_tag="$(printf '%s\n' "$spec_tags" | tail -n 1)"
 echo "通过：spec 在规范标签 $(printf '%s\n' "$spec_tags" | tr '\n' ' ')上"
-
-# ⑤ go.mod 的规范模块：要是 spec 所在提交上的规范标签，伪版本说不清实现的是哪一版规范（ADR-0372）
-required="$(git show "$commit:go.mod" | awk -v module="$spec_module" '{ for (i = 1; i < NF; i++) if ($i == module) { print $(i + 1); exit } }')"
-[ -n "$required" ] || fail "go.mod 里没有 $spec_module。"
-if ! printf '%s\n' "$spec_tags" | grep -qxF -- "$required"; then
-  fail "go.mod 里的 $spec_module $required 不是 spec 所在提交 $pinned 上的规范标签。改成 go get $spec_module@<规范标签>，再发版。"
-fi
-case "$required" in
-  *-*)
-    if [ "$prerelease" = false ]; then
-      fail "正式版的 go.mod 要钉规范模块的正式版标签，现在是 $required。"
-    fi
-    ;;
-esac
-echo "通过：go.mod 的规范模块是 $required"
 
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
   {

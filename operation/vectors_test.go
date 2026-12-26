@@ -11,8 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xihanfun/framework-spec/conformance"
-	"github.com/xihanfun/framework-spec/conformance/rules"
+	"github.com/xihanfun/framework-sdk-go/internal/conformance"
 
 	"github.com/xihanfun/framework-sdk-go/invocation"
 	"github.com/xihanfun/framework-sdk-go/manifest"
@@ -34,7 +33,7 @@ func TestKernelMessagesFollowTheVectors(t *testing.T) {
 		if !ok || template != message.Template {
 			t.Errorf("%s: default template %q (registered %v), want %q", message.Key, template, ok, message.Template)
 		}
-		names := rules.Placeholders(message.Template)
+		names := primitives.Placeholders(message.Template)
 		if !sameNames(names, message.Arguments) {
 			t.Errorf("%s: the template uses %v, the vector lists %v", message.Key, names, message.Arguments)
 		}

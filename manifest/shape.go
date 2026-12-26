@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/xihanfun/framework-spec/conformance/rules"
+	"github.com/xihanfun/framework-sdk-go/internal/rules"
 
 	"github.com/xihanfun/framework-sdk-go/internal/jsontext"
 	"github.com/xihanfun/framework-sdk-go/primitives"

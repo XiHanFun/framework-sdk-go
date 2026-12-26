@@ -5,8 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/xihanfun/framework-spec/conformance"
-	"github.com/xihanfun/framework-spec/conformance/rules"
+	"github.com/xihanfun/framework-sdk-go/internal/conformance"
 
 	"github.com/xihanfun/framework-sdk-go/internal/jsoncodec"
 	"github.com/xihanfun/framework-sdk-go/internal/jsontext"
@@ -64,19 +63,19 @@ func TestErrorsFollowTheWireEncodingVectors(t *testing.T) {
 // roundTripResult 按样例的种类读结果再写出：value 是 Result[any]，unit 是 Result[Unit]，maybe 是 Result[Maybe[any]]
 func roundTripResult(kind string, data []byte) ([]byte, error) {
 	switch kind {
-	case rules.ResultValue:
+	case "value":
 		var result primitives.Result[any]
 		if err := json.Unmarshal(data, &result); err != nil {
 			return nil, err
 		}
 		return json.Marshal(result)
-	case rules.ResultUnit:
+	case "unit":
 		var result primitives.Result[primitives.Unit]
 		if err := json.Unmarshal(data, &result); err != nil {
 			return nil, err
 		}
 		return json.Marshal(result)
-	case rules.ResultMaybe:
+	case "maybe":
 		var result primitives.Result[primitives.Maybe[any]]
 		if err := json.Unmarshal(data, &result); err != nil {
 			return nil, err
@@ -161,9 +160,6 @@ func TestTemplatesFollowTheVectors(t *testing.T) {
 			if got := primitives.FormatMessage(c.Template, arguments); got != c.Lenient {
 				t.Errorf("%s: FormatMessage(%q) = %q, want %q", c.Name, c.Template, got, c.Lenient)
 			}
-		}
-		if placeholders, want := primitives.Placeholders(c.Template), rules.Placeholders(c.Template); !reflect.DeepEqual(placeholders, want) {
-			t.Errorf("%s: Placeholders(%q) = %v, want %v", c.Name, c.Template, placeholders, want)
 		}
 	}
 }
@@ -266,9 +262,9 @@ func TestDuplicatesFollowTheWireEncodingVectors(t *testing.T) {
 		if decodeErr == nil {
 			t.Errorf("%s: %s must be rejected", c.Name, c.Text)
 		}
-		// 参照实现是 RFC-0001「JSON 文本」的共同读取检查（rules.CheckJSONText）：这些文本语法都对，问题只在重复成员
-		if problem := rules.CheckJSONText([]byte(c.Text)); problem == nil || problem.Syntax {
-			t.Errorf("%s: the reference rule must see the duplicate too, got %+v", c.Name, problem)
+		// RFC-0001「JSON 文本」的共同读取检查：这些文本语法都对，问题只在重复成员
+		if problem := jsontext.Check([]byte(c.Text)); problem == nil || problem.Syntax {
+			t.Errorf("%s: the common JSON check must see the duplicate too, got %+v", c.Name, problem)
 		}
 	}
 }

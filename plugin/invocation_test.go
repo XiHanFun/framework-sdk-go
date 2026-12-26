@@ -16,7 +16,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/xihanfun/framework-spec/conformance/rules"
+	"github.com/xihanfun/framework-sdk-go/internal/rules"
 
 	"github.com/xihanfun/framework-sdk-go/invocation"
 	"github.com/xihanfun/framework-sdk-go/operation"

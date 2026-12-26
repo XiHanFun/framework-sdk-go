@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/xihanfun/framework-spec/conformance"
+	"github.com/xihanfun/framework-sdk-go/internal/conformance"
 )
 
 // replayedVectors 是本 SDK 的测试回放的向量文件（相对 vectors/，正斜杠分隔），注明回放它的测试；
-// 来源是 go.mod 钉住的一致性模块内嵌的那一份，测试经它的类型化入口读取。
+// 来源是 spec/ 子模块，测试经 internal/conformance 的类型化入口读取。
 var replayedVectors = []string{
 	"caching/cache-keys.json",                 // caching.TestKeysFollowTheVectors
 	"manifest/manifests.json",                 // manifest.TestManifestsFollowTheVectors
@@ -46,7 +46,7 @@ var claimedProfiles = []string{"core", "plugin", "provider:caching.distributed@1
 // gaps 是认领的档要求回放、本 SDK 却没有回放的向量文件及其理由（RFC-0024「实现钉规范」第 3 条）；目前没有缺口。
 var gaps = map[string]string{}
 
-// TestEveryVectorOfTheClaimedProfilesIsReplayed 按 go.mod 钉住的一致性模块内嵌的档表核对认领的档（RFC-0024「一致性档」，ADR-0242）：
+// TestEveryVectorOfTheClaimedProfilesIsReplayed 按 spec/ 子模块的档表 profiles.json 核对认领的档（RFC-0024「一致性档」，ADR-0242）：
 // 认领的档都有定义，它们要求的向量要么被回放、要么列为缺口，缺口只能是认领的档要求而没有回放的向量，回放的文件都存在；
 // 规范在认领的档里新增向量时这里失败，而不是悄悄不回放。回放认领的档以外的向量是允许的。
 func TestEveryVectorOfTheClaimedProfilesIsReplayed(t *testing.T) {

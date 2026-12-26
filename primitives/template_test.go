@@ -5,6 +5,7 @@ import (
 	"math"
 	"math/rand"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -49,6 +50,18 @@ func TestTemplateSyntax(t *testing.T) {
 	}
 	if got := primitives.FormatMessage("{0}/{1}", primitives.Positional("a", 2)); got != "a/2" {
 		t.Errorf("positional = %q", got)
+	}
+	for template, want := range map[string][]string{
+		"Operation '{id}' of '{owner}'": {"id", "owner"},
+		"{0} of {1} {0}":                {"0", "1"},
+		"{{literal}} {x:N2}":            {"x"},
+		"{\"a\":1} {b}":                 {"b"},
+		"a {b":                          nil,
+		"{1a} {_x} {ok}":                {"ok"},
+	} {
+		if got := primitives.Placeholders(template); !slices.Equal(got, want) {
+			t.Errorf("Placeholders(%q) = %v, want %v", template, got, want)
+		}
 	}
 	if got := primitives.Placeholders("{{x}} {a} {b:D2} {a} {_c} {0} {b} {"); !reflect.DeepEqual(got, []string{"a", "b", "0"}) {
 		t.Errorf("placeholders = %v", got)

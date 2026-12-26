@@ -15,7 +15,7 @@ import (
 
 	"google.golang.org/grpc"
 
-	"github.com/xihanfun/framework-spec/conformance/rules"
+	"github.com/xihanfun/framework-sdk-go/internal/rules"
 
 	"github.com/xihanfun/framework-sdk-go/manifest"
 	"github.com/xihanfun/framework-sdk-go/operation"

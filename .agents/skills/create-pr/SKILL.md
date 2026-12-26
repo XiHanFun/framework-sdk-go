@@ -10,7 +10,7 @@ description: 为 framework-sdk-go 准备、审查或创建 Pull Request 时使�
 - 检查分支、上游、工作区、merge/rebase 和冲突；非正常分支状态不创建 PR。
 - base 默认 `dev`，用户另行指定时以其为准；不默认改成 `main`。
 - 用 `git log <base>..HEAD`、`git diff --stat <base>...HEAD` 和完整 diff 审查整条分支。
-- 核对受影响包的测试（写明逐个跑了哪些包，不为 PR 跑全量）、`gofmt -l .`、`go vet ./...` 与生成物检查的结果；`spec/` 与 `go.mod` 的一致性模块是否同一提交、规范提交是否已推送（否则 CI 解析不到伪版本）。
+- 核对受影响包的测试（写明逐个跑了哪些包，不为 PR 跑全量）、`gofmt -l .`、`go vet ./...` 与生成物检查的结果；`spec/` 指向的规范提交是否已推送（否则 CI 检不出子模块）。
 
 ## PR 内容
 

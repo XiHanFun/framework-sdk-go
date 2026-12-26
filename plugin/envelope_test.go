@@ -9,7 +9,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/xihanfun/framework-spec/conformance"
+	"github.com/xihanfun/framework-sdk-go/internal/conformance"
 
 	"github.com/xihanfun/framework-sdk-go/invocation"
 	pluginv1 "github.com/xihanfun/framework-sdk-go/plugin/v1"

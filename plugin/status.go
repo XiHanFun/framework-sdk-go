@@ -6,7 +6,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/xihanfun/framework-spec/conformance/rules"
+	"github.com/xihanfun/framework-sdk-go/internal/rules"
 
 	"github.com/xihanfun/framework-sdk-go/internal/jsoncodec"
 	"github.com/xihanfun/framework-sdk-go/invocation"
@@ -77,7 +77,7 @@ func scrubText(text string) string {
 	return b.String()
 }
 
-// FromProtoError 按 invocation.md §3「读入」还原宿主写来的 Error（规则就是一致性模块的 rules.ReadProtoError，向量 error-reading.json）；
+// FromProtoError 按 invocation.md §3「读入」还原宿主写来的 Error（规则就是internal/rules 的 ReadProtoError，向量 error-reading.json）；
 // pluginID 是插件的清单 ID：
 //   - code 不合错误码文法时整个错误换成 PLUGINS_UNEXPECTED_001 + plugins.process.failed（phase 一律为 invoke，reason 为
 //     invalid error code '<code>'），原来的 inner 丢掉；

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/xihanfun/framework-spec/conformance"
+	"github.com/xihanfun/framework-sdk-go/internal/conformance"
 
 	"github.com/xihanfun/framework-sdk-go/pipeline"
 	"github.com/xihanfun/framework-sdk-go/primitives"

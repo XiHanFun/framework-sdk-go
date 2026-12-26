@@ -29,7 +29,7 @@ staticcheck ./...        # CI 只在 ubuntu 上跑
 
 ## 向量覆盖
 
-仓库根的 `vectors_test.go` 按 `go.mod` 钉住的一致性模块内嵌的档表核对认领的档（RFC-0024）。它失败时按信息处理：
+仓库根的 `vectors_test.go` 按 `spec/conformance/profiles.json` 核对认领的档（RFC-0024）。它失败时按信息处理：
 
 - 认领的档要求、却既没回放也没列为缺口的向量：写回放测试并加进 `replayedVectors`（注明测试名），确实做不到时列进 `gaps` 写理由。
 - 缺口已被回放、缺口不在认领的档里、回放的文件规范里没有、认领的档规范里没有定义：改 `replayedVectors`、`gaps` 或 `claimedProfiles`，不改测试逻辑。

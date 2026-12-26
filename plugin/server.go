@@ -20,7 +20,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/xihanfun/framework-spec/conformance/rules"
+	"github.com/xihanfun/framework-sdk-go/internal/rules"
 
 	"github.com/xihanfun/framework-sdk-go/internal/jsontext"
 	"github.com/xihanfun/framework-sdk-go/invocation"
@@ -100,7 +100,7 @@ type service struct {
 	r *runtime
 }
 
-// negotiate 选宿主列表里最高的本 SDK 也支持的协议版本（handshake.md §3）：规则是一致性模块的 rules.NegotiateVersion，
+// negotiate 选宿主列表里最高的本 SDK 也支持的协议版本（handshake.md §3）：规则是internal/rules 的 NegotiateVersion，
 // 本 SDK 支持的只有 ProtocolVersion。
 func negotiate(host []uint32) (uint32, bool) {
 	return rules.NegotiateVersion(host, []uint32{ProtocolVersion})

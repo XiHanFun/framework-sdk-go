@@ -10,7 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/xihanfun/framework-spec/conformance"
+	"github.com/xihanfun/framework-sdk-go/internal/conformance"
 
 	"github.com/xihanfun/framework-sdk-go/caching"
 	"github.com/xihanfun/framework-sdk-go/invocation"

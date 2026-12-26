@@ -13,7 +13,6 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 | Go | `go.mod` 的 `go` 指令（CI 以 `go-version-file: go.mod` 安装；指令带补丁号时装的就是那一版，不是该次版本的最新补丁） | 编译、测试与运行器 |
 | gRPC 与 protobuf | `google.golang.org/grpc`、`google.golang.org/protobuf`，以 `go.mod` 为准 | 插件协议 `xihan.plugin.v1` |
 | go-winio | `github.com/Microsoft/go-winio`，以 `go.mod` 为准 | Windows 命名管道的监听与回调 |
-| 规范模块 | `github.com/xihanfun/framework-spec`（规范仓库根的模块，一致性包是 `…/conformance`，ADR-0372），`go.mod` 钉的版本与 `spec/` 子模块是同一个规范提交 | 内嵌的向量与档表、规范规则 `rules`、黑盒运行器 `xihan-conformance` |
 | buf、protoc-gen-go、protoc-gen-go-grpc | 版本以 `.github/workflows/ci.yml` 为准 | 从 `spec/plugin/plugin.proto` 生成 `plugin/v1` |
 | gofmt、go vet | Go 工具链自带 | 格式与静态检查 |
 | staticcheck | 版本以 `.github/workflows/ci.yml` 为准 | 静态检查（未使用的代码、可疑写法等） |
@@ -32,7 +31,7 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 3. 检查当前分支、`git status` 和最近提交；保留用户已有改动。
 4. 读相关规范章节：`spec/rfcs/<编号>-*.md`（原语 RFC-0001、清单 RFC-0002、调用上下文 RFC-0003、管道 RFC-0004、本地化 RFC-0010、操作 RFC-0011、插件协议 RFC-0017、远程 Provider RFC-0019、版本与一致性档 RFC-0024）、`spec/conventions/`、`spec/manifest/manifest.schema.json`、`spec/plugin/handshake.md` / `lifecycle.md` / `invocation.md` / `plugin.proto`、`spec/provider/caching-distributed.md`、`spec/conformance/profiles.json` 与 `spec/conformance/vectors/` 下对应的向量。
 5. 读目标包的源文件与 `*_test.go`、仓库根的 `vectors_test.go`，以及 .NET 参考实现里对应的类型（本地克隆 `../XiHan.Framework/framework/src`）。
-6. 先找已有实现：JSON 文本的共同检查在 `internal/jsontext`，载荷解码与值模型在 `internal/jsoncodec`；规范的文法与判定先看一致性模块的 `rules`，SDK 已经调用的（空白字符集、操作 ID、清单的激活事件、主题、缓存键、协议版本协商、握手行与端点、截止时间、回调的权限与状态映射、读入错误）直接复用，不另写一份。原语层、清单的其余文法、traceparent、管道排序与 JSON 文本检查是 SDK 自己实现、靠回放向量验证的，两类各有哪些见 `sdk-development` 技能的 `references/spec-map.md`。
+6. 先找已有实现：JSON 文本的共同检查在 `internal/jsontext`，载荷解码与值模型在 `internal/jsoncodec`；几个包共用的规范文法与判定在 `internal/rules`（空白字符集、操作 ID、清单的激活事件、主题、缓存键、协议版本协商、握手行与端点、截止时间、回调的权限与状态映射、读入错误、错误码与消息键的文法），直接复用，不另写一份；只有一个包用的（清单的其余文法、traceparent、管道排序等）写在那个包里。两类各有哪些见 `sdk-development` 技能的 `references/spec-map.md`。
 
 ## 目录结构
 
@@ -47,7 +46,7 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 ├─ scripts/release-check.sh            # 发版核对：打标签之前与 release.yml 的 guard 都跑它
 ├─ spec/                               # 规范（XiHanFun/framework-spec 的 submodule）：RFC、约定、Schema、插件协议、向量与运行器
 ├─ buf.gen.yaml                        # 从 spec/plugin/plugin.proto 生成 plugin/v1
-├─ go.mod / go.sum                     # 模块定义；钉一致性模块的版本
+├─ go.mod / go.sum                     # 模块定义
 ├─ vectors_test.go                     # 按一致性档核对向量的回放（RFC-0024）
 ├─ primitives/                         # Error、Result、Maybe、ID、生命周期、管道阶段、Baggage 键、消息键与模板
 ├─ manifest/                           # 清单模型、读取、规范化写出与校验
@@ -59,6 +58,8 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 ├─ caching/                            # caching.distributed@1 远程 Provider 的插件侧
 ├─ internal/
 │  ├─ jsontext/                        # 读取 JSON 文本的共同检查（RFC-0001「JSON 文本」）
+│  ├─ rules/                           # 各包共用的规范文法与判定，由向量验证
+│  ├─ conformance/                     # 测试从 spec/ 读向量与档表的类型化入口
 │  └─ jsoncodec/                       # SDK 读写 JSON 值的共用实现
 └─ examples/
    ├─ echo/                            # 回声插件；cmd/echo-go 是可执行入口
@@ -82,17 +83,17 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 | 测试（一次一个包，不跑 `./...`） | `go test ./<包>`，如 `go test ./manifest`；根包的向量覆盖用 `go test .`（Linux 上 CI 加 `-race`，它需要 cgo） |
 | 依赖漏洞扫描 | `govulncheck ./...`（照 `ci.yml`「govulncheck」一步的版本 `go install`；升依赖之后必跑。本机工具链不是最新补丁时会报标准库的漏洞，那些随工具链升级修复，要看的是依赖里的） |
 | 全部门禁（受影响包的测试通过后再跑；全部测试只由 CI 跑） | `buf generate && test -z "$(git status --porcelain -- plugin/v1)" && test -z "$(gofmt -l .)" && go vet ./... && staticcheck ./...` |
-| 安装黑盒运行器 | `go install github.com/xihanfun/framework-spec/conformance/cmd/xihan-conformance@<go.mod 里规范模块的版本>` |
+| 构建黑盒运行器 | `go build -C spec -o <输出路径> ./conformance/cmd/xihan-conformance` |
 | 黑盒运行器 | `xihan-conformance plugin --dir <插件目录> --exclude echoes.crash --sample 'echoes.create={"text":"x"}'` |
 | 发版核对 | `bash scripts/release-check.sh vX.Y.Z main`（打标签之前跑，联网取 `origin/main` 与规范的远端标签） |
 
-国内拉依赖时在命令前加 `GOPROXY="https://goproxy.cn,direct" GOSUMDB="sum.golang.google.cn"`；`examples/echo`、`examples/cache` 的测试会按 `go.mod` 的版本 `go install` 运行器，另加 `GOPRIVATE=github.com/xihanfun/framework-spec`。
+国内拉依赖时在命令前加 `GOPROXY="https://goproxy.cn,direct" GOSUMDB="sum.golang.google.cn"`。
 
 ## 规范与一致性
 
-- 规范是事实源：以 `spec/` 子模块钉的提交为准，`go.mod` 里的规范模块指向同一个提交。`spec/` 供阅读规范与 `buf generate` 使用；测试读的向量与档表是一致性模块内嵌的那一份（`conformance.Vectors`、`conformance.Profiles()` 与类型化入口），不经 submodule 读。
+- 规范是事实源：以 `spec/` 子模块钉的提交为准，SDK 不依赖规范的 Go 模块（ADR-0404）。测试经 `internal/conformance` 读子模块里的向量与档表，子模块没有检出就失败；JSON 的 Go 类型由 SDK 自己定义。
 - .NET（XiHan.Framework）是参考实现，行为与它一致：向量的期望值由 .NET 算出；内核错误的码、键与参数与 .NET 相同，en-US 默认模板逐字照 .NET 的语言文件；插件运行时的 10 种区域译文与 `XiHan.Framework.Plugins.Protocol` 的语言文件相同。不随 `encoding/json` 等 Go 库的习惯。
-- 向量回放与一致性档（RFC-0024）：本 SDK 认领 `core`、`plugin` 与 `provider:caching.distributed@1`。`vectors_test.go` 按 `conformance.Profiles()` 的档表核对，认领的档要求的每个向量要么被测试回放（列在 `replayedVectors`，注明回放它的测试），要么列进 `gaps` 并写明理由；规范在认领的档里新增向量时这个测试失败。
+- 向量回放与一致性档（RFC-0024）：本 SDK 认领 `core`、`plugin` 与 `provider:caching.distributed@1`。`vectors_test.go` 按 `spec/conformance/profiles.json` 核对，认领的档要求的每个向量要么被测试回放（列在 `replayedVectors`，注明回放它的测试），要么列进 `gaps` 并写明理由；规范在认领的档里新增向量时这个测试失败。
 - 规范没写到的行为不自行发明：停下来向用户报告差异，提出规范文字，在 framework-spec 提交（本地克隆 `../framework-spec`）。只属于 Go 的选择（规范不规定的 Go 类型怎样处理）记为 XiHan.Framework 的 ADR 补充，并写进文档页，前例是 ADR-0236 的补充。
 - 公开契约的变化顺序：framework-spec 的 RFC → XiHan.Framework 的 ADR（`plans/adr`）→ 各 SDK。提交说明末尾注对应的 ADR 编号。
 
@@ -100,20 +101,9 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 
 1. 规范的改动先在 framework-spec 提交。
 2. 子模块指到新提交：`git -C spec fetch origin && git -C spec checkout <哈希>`；规范提交还没推送时从本地克隆取：`git -C spec fetch "$PWD/../framework-spec" dev && git -C spec checkout <哈希>`。
-3. 规范模块升到同一提交的伪版本：`go get github.com/xihanfun/framework-spec@<哈希>`。规范提交还没推送时，模块代理解析不到它，只在这一条命令的环境里从本地克隆解析，不写进 git 配置：
-
-   ```bash
-   GOPRIVATE=github.com/xihanfun/framework-spec \
-   GIT_CONFIG_COUNT=2 \
-   GIT_CONFIG_KEY_0="url.file:///E:/Repository/XiHanFun/framework-spec.insteadOf" \
-   GIT_CONFIG_VALUE_0="https://github.com/xihanfun/framework-spec" \
-   GIT_CONFIG_KEY_1="protocol.file.allow" GIT_CONFIG_VALUE_1="always" \
-   go get github.com/xihanfun/framework-spec@<哈希>
-   ```
-
-   `file:///` 后面是本机克隆的绝对路径，换机器时照实改。推送本仓库之前，规范的提交必须已推送，否则 CI 解析不到这个伪版本。
+3. 推送本仓库之前，规范的提交必须已推送，否则 CI 检不出子模块。
 4. 协议有变化时 `buf generate`；跑全部门禁，`vectors_test.go` 指出的新向量要么回放、要么列为缺口。
-5. 子模块指针、`go.mod` 与 `go.sum` 一起提交，或与随规范改动的实现同一提交；只升指针的写 `build(spec): 规范指针与一致性模块升到 <短哈希>（ADR-NNNN）`，并进实现的提交说明写实现的结果并注 ADR。
+5. 子模块指针单独提交，或与随规范改动的实现同一提交；只升指针的写 `build(spec): 规范指针升到 <短哈希>（ADR-NNNN）`，并进实现的提交说明写实现的结果并注 ADR。
 
 ## 代码规范
 
@@ -124,7 +114,7 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 - 文案不写在代码里：错误只带消息键与参数（`primitives.NewError(code, key, details, inner)`），`primitives.Literal` 只用于线上还原；目录是 `Localization/<区域>.json`（键 → 模板，至少 `en-US.json`），经 `plugin.LoadCatalog` 加载。运行时自己的目录（`plugin/Localization/`）带齐 10 种区域。
 - 取消与截止时间经 `invocation.Context`（嵌入 `context.Context`）一路传下去；处理器在调用方的 goroutine 里同步执行，不另起 goroutine 放弃它；超时与取消的归因只看截止令牌（`Context.Cancellation()`）。
 - 读 JSON 先过 `internal/jsontext` 的共同检查再解码，成员名区分大小写、重复成员拒绝；不直接交给 `encoding/json`。
-- 规范的文法与判定：`rules` 里有、SDK 已经在调用的（`rules.IsWhitespace`、`rules.IsOperationID`、`rules.IsActivationEvent`、`rules.IsTopic`、`rules.IsCacheKey`、`rules.NegotiateVersion`、`rules.ParseEndpoint`、`rules.ParseDeadline`、`rules.MapCallbackStatus`、`rules.ReadProtoError` 等）一律调用，不另写一份，免得与规范的表悄悄分叉；新增的判定先看 `rules` 有没有。原语层（错误码、消息键与模板、Baggage 键与值、生命周期）、`invocation` 的 traceparent、`manifest` 的清单文法（操作 ID 与激活事件除外）、`pipeline` 的排序与 `internal/jsontext` 的 JSON 文本检查是自己实现的，各自回放对应的向量，改它们时以向量为准。清单见 `sdk-development` 技能的 `references/spec-map.md`。
+- 规范的文法与判定：`internal/rules` 里有的（`rules.IsWhitespace`、`rules.IsOperationID`、`rules.IsActivationEvent`、`rules.IsTopic`、`rules.IsCacheKey`、`rules.NegotiateVersion`、`rules.ParseEndpoint`、`rules.ParseDeadline`、`rules.MapCallbackStatus`、`rules.ReadProtoError` 等）一律调用，不另写一份；两个以上的包要用的新判定加进 `internal/rules`，只有一个包用的写在那个包里。`rules` 只引用标准库与 `internal/jsontext`，不引用公开包，免得成环。改它们都以向量为准，清单见 `sdk-development` 技能的 `references/spec-map.md`。
 - 不建无界集合：登记表与存储都有容量（`operation.Capacity`、`caching.DefaultCapacity` 与 `caching.WithCapacity`），满了返回错误。
 - 平台差异放在 `_windows.go` / `_other.go` 文件里（`//go:build windows` / `!windows`）；`plugin/v1` 只由 `buf generate` 生成。
 
@@ -143,8 +133,8 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 ### 写法
 
 - 修改哪个包，就在那个包添加或更新 `*_test.go`；优先验证公开可观察行为、错误码与消息键、取消与截止时间、边界与容量。
-- 向量回放：回放测试读一致性模块的类型化入口，命名如 `TestXxxFollowsTheVectors`，新回放的文件加进 `vectors_test.go` 的 `replayedVectors` 并注明测试名。
-- 插件运行时用黑盒运行器跑全部用例：`examples/echo`、`examples/cache` 的测试构建插件、按 `go.mod` 的版本安装运行器并以独立进程运行它，用例序列必须等于运行器的全集，名单外的跳过算失败；CI 在 Linux 与 Windows 上都跑。
+- 向量回放：回放测试读 `internal/conformance` 的类型化入口，命名如 `TestXxxFollowsTheVectors`，新回放的文件加进 `vectors_test.go` 的 `replayedVectors` 并注明测试名。
+- 插件运行时用黑盒运行器跑全部用例：`examples/echo`、`examples/cache` 的测试构建插件、从 `spec/` 构建运行器并以独立进程运行它，用例序列必须等于运行器的全集，名单外的跳过算失败；CI 在 Linux 与 Windows 上都跑。
 - 修复缺陷先写能复现问题的测试，再改实现。
 - 不删除测试、不放宽门禁（生成物检查、`gofmt`、`go vet`、`staticcheck`、`-race`、向量覆盖）来通过。
 
@@ -158,8 +148,8 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 ## 发布
 
 - 版本就是仓库的 git 标签：普通的 `vX.Y.Z` 标签，不带 `go/` 之类的目录前缀；模块路径在 `go.mod`，`primitives/framework.go` 的 `SDKVersion`（握手上报的 SDK 版本）要与标签相同。使用方经 Go 模块代理按标签取用，没有另外的注册表。
-- 打标签之前跑 `bash scripts/release-check.sh vX.Y.Z main`（标签只从 `main` 发、标签号等于 `SDKVersion`、规范钉在标签上、一致性模块是标签版本）；推送 `v*` 标签触发 `.github/workflows/release.yml`，guard 用同一份脚本复核，通过后让模块代理收录；GitHub Release 与 XiHan.Framework 一样在标签推送后手动建。标签推上去就已发布，guard 只能报红、拦不住，步骤见 `version-release` 技能。
-- 规范的标签规则照 RFC-0024「实现钉规范」：发预发布或正式版时 `spec/` 子模块必须正好在规范标签上，`go.mod` 里的一致性模块必须是标签版本（规范同一提交上的 `conformance/vX.Y.Z` 标签），不能是伪版本；正式版只钉规范的正式版标签，预发布可以钉 rc 标签。
+- 打标签之前跑 `bash scripts/release-check.sh vX.Y.Z main`（标签只从 `main` 发、标签号等于 `SDKVersion`、规范钉在标签上）；推送 `v*` 标签触发 `.github/workflows/release.yml`，guard 用同一份脚本复核，通过后让模块代理收录；GitHub Release 与 XiHan.Framework 一样在标签推送后手动建。标签推上去就已发布，guard 只能报红、拦不住，步骤见 `version-release` 技能。
+- 规范的标签规则照 RFC-0024「实现钉规范」：发预发布或正式版时 `spec/` 子模块必须正好在规范标签上；正式版只钉规范的正式版标签，预发布可以钉 rc 标签。
 - 打标签与推送标签用用户自己的权限，只在用户明确要求时执行。
 
 ## 分支
@@ -183,6 +173,5 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 - 不在规范之外发明行为，不为迁就某个宿主或 Go 库的习惯偏离规范与 .NET 参考实现。
 - 不手改 `plugin/v1` 等生成物，不手改 `spec/` 子模块里的文件代替在 framework-spec 提交。
 - 不添加静默兜底、无限重试或无界内存集合。
-- 从本地克隆解析伪版本用的 `GIT_CONFIG_*` 与 `GOPRIVATE` 只设在当前命令的环境里，不写进 git 配置或 `go env`。
 - 不删测试、不跳过门禁、不把名单外的运行器跳过当作通过。
 - 不猜测 API、版本或 CI 命令；以当前检出为准。

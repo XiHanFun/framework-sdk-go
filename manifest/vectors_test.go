@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/xihanfun/framework-spec/conformance"
+	"github.com/xihanfun/framework-sdk-go/internal/conformance"
 
 	"github.com/xihanfun/framework-sdk-go/manifest"
 	"github.com/xihanfun/framework-sdk-go/primitives"
