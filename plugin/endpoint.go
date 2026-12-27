@@ -29,7 +29,7 @@ func (e Endpoint) String() string { return string(e.Network) + " " + e.Address }
 // ParseEndpoint 解析 <network> <address>（handshake.md §2：握手行去掉前缀 xihan-plugin/1 之后的部分，也是
 // XIHAN_PLUGIN_HOST_ADDRESS 的一项）：network 是 unix、tcp 或 npipe，与地址之间恰好一个空格；地址是一个或多个空白之外的字符
 // （空白的集合同 .NET 正则的 \s，含 U+0085、U+00A0、U+2028 等），tcp 的地址只认 127.0.0.0/8 的点分十进制或 [::1] 加 1–65535 的端口。
-// 规则就是internal/rules 的 ParseEndpoint，不去掉首尾空白。
+// 规则就是 internal/rules 的 ParseEndpoint，不去掉首尾空白。
 func ParseEndpoint(text string) (Endpoint, bool) {
 	endpoint, ok := rules.ParseEndpoint(text)
 	if !ok {

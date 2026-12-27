@@ -109,7 +109,7 @@ const (
 const MaxIDLength = rules.MaxOperationIDLength
 
 // IsID 判断操作 ID 是否符合 <resource>.<verb> 且不超过 MaxIDLength 个字符（conventions/operation-ids.md，向量 primitives/operation-ids.json）：
-// 规则只有internal/rules 的 IsOperationID 这一份，清单的 contributes.operations 用的也是它。
+// 规则只有 internal/rules 的 IsOperationID 这一份，清单的 contributes.operations 用的也是它。
 func IsID(id string) bool { return rules.IsOperationID(id) }
 
 // Contract 是操作契约：ID、稳定性、暴露的协议与授权要求（permission 与 policy 二选一）。

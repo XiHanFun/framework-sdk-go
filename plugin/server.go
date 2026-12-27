@@ -100,7 +100,7 @@ type service struct {
 	r *runtime
 }
 
-// negotiate 选宿主列表里最高的本 SDK 也支持的协议版本（handshake.md §3）：规则是internal/rules 的 NegotiateVersion，
+// negotiate 选宿主列表里最高的本 SDK 也支持的协议版本（handshake.md §3）：规则是 internal/rules 的 NegotiateVersion，
 // 本 SDK 支持的只有 ProtocolVersion。
 func negotiate(host []uint32) (uint32, bool) {
 	return rules.NegotiateVersion(host, []uint32{ProtocolVersion})
