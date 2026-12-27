@@ -1,4 +1,4 @@
-# 门禁、运行器测试与本机环境
+# 门禁、黑盒核对与本机环境
 
 ## CI 门禁（`.github/workflows/ci.yml`）
 
@@ -10,21 +10,21 @@
 | 生成物与规范一致（只在 `ubuntu-latest`） | `buf generate` 后 `git status --porcelain -- plugin/v1` 必须为空（改动、删除与新增的未跟踪文件都算） | 提交重新生成的 `plugin/v1`，不手改 |
 | 格式与静态检查 | `test -z "$(gofmt -l .)"`、`go vet ./...` | `gofmt -w <文件>`；按 vet 的提示改代码 |
 | staticcheck（只在 `ubuntu-latest`） | `go install` 钉死的版本后 `staticcheck ./...` | 按提示改代码（未使用的代码删掉，不加忽略指令绕过）；本机照 ci.yml 的版本安装 |
+| 安装 .NET SDK，还原 `xihan` 命令 | `dotnet tool restore` | 命令的版本钉在 `.config/dotnet-tools.json`，核对它在 NuGet 上 |
 | 测试（全部测试只在 CI 跑） | `go test ./...`，Linux 上加 `-race`（需要 cgo），Windows 上不带 | 本机用 `go test ./<失败的包> -run <用例>` 复现，修代码或补测试 |
 | 依赖漏洞扫描（单独的作业，最新稳定工具链） | `go install` 钉死的版本后 `govulncheck ./...` | 升到修复了漏洞的依赖版本（`go get <模块>@<版本>` 后 `go mod tidy`），再逐个跑用到它的包的测试；不加忽略 |
 
 矩阵是 `ubuntu-latest` 与 `windows-latest`；生成物只取决于 `plugin.proto` 与生成器的版本，安装 buf 与生成物检查只在 `ubuntu-latest` 上跑，Windows 任务不编译 buf；staticcheck 也只在 `ubuntu-latest` 上跑。触发条件是 `main`、`dev` 的 push，目标为 `main`、`dev` 的 PR，以及手动触发。
 
-## 运行器测试
+## 黑盒核对
 
-`examples/echo/echo_test.go` 与 `examples/cache/cache_test.go`：
+`examples/echo/echo_test.go` 与 `examples/cache/cache_test.go`，共用 `internal/conformance/plugin.go`：
 
 1. `go build` 插件到临时目录，写入同一份清单。
-2. `go build -C spec` 从规范子模块构建运行器到临时目录。
-3. 以独立进程运行 `xihan-conformance plugin --dir <目录> --json --quiet`，带 `--config`、`--sample`、`--exclude`。
-4. 核对用例序列等于 `xihan-conformance help` 输出里 `cases: ` 一行的全集；跳过只允许 `expectedSkips` 里的（echo 没有，cache 只有 `event`）。
+2. 运行 `dotnet tool run xihan plugin verify --dir <目录> --json --quiet`，带 `--config`、`--sample`、`--exclude`、`--envelopes`。
+3. 核对用例序列等于全集 `pluginCases`；跳过只允许名单里的（echo 没有，cache 只有 `event` 与 `event-envelope`）。
 
-这两个测试需要检出 `spec/` 子模块，第一次构建运行器要能下载它的依赖；`go` 不在 PATH 上时跳过。
+跑之前先在仓库根 `dotnet tool restore`；没有 .NET 时失败，确实要跳过时设 `XIHAN_CONFORMANCE_REQUIRED=0`，CI 不设。
 
 ## 本机环境
 

@@ -19,7 +19,7 @@ description: 为 framework-sdk-go 准备、审查或创建 Pull Request 时使�
 1. **关联 Issue**：`Closes #<编号>`，没有就写「无」。
 2. **变更说明**：使用者可感知的结果，引用对应的 RFC 与 ADR。
 3. **影响范围**：涉及的包（`primitives`、`plugin` 等）与一致性档，不堆文件名。
-4. **自测**：只列实际执行过的命令与结果（门禁、运行器测试、Linux 或 Windows）。
+4. **自测**：只列实际执行过的命令与结果（门禁、黑盒核对、Linux 或 Windows）。
 5. **破坏性变更**：公开 API、错误码与消息键、线上行为的变化与迁移方式；文档页「破坏性改动与迁移」是否已同步；没有就写「无」。
 
 标题使用 Conventional Commit 形态：`<type>(<scope>): <中文说明>`。

@@ -1,6 +1,6 @@
 name: CI
 
-# Go SDK 的门禁：生成物与规范一致（只在 ubuntu 上核对）、格式与静态检查（staticcheck 只在 ubuntu 上跑）、依赖漏洞扫描（govulncheck，单独一个作业）、全部测试（含用黑盒运行器跑 examples/echo 与 examples/cache 的插件）。
+# Go SDK 的门禁：生成物与规范一致（只在 ubuntu 上核对）、格式与静态检查（staticcheck 只在 ubuntu 上跑）、依赖漏洞扫描（govulncheck，单独一个作业）、全部测试（含用 xihan plugin verify 核对 examples/echo 与 examples/cache 的插件）。
 on:
   push:
     branches: [main, dev]
@@ -73,6 +73,15 @@ jobs:
         run: |
           go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
           staticcheck ./...
+
+      - name: 安装 .NET SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      # 黑盒核对用的命令 xihan plugin verify 是 NuGet 上的 .NET 工具，版本钉在 .config/dotnet-tools.json；没有它时一致性测试失败
+      - name: 还原 xihan 命令
+        run: dotnet tool restore
 
       - name: 测试
         # -race 需要 cgo；Windows 运行器上不带

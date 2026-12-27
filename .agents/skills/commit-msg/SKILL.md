@@ -11,7 +11,7 @@ description: 根据 framework-sdk-go 当前暂存区生成一行提交信息时�
 
 格式：`<type>(<scope>): <中文说明>`。type 使用 `feat`、`fix`、`refactor`、`perf`、`docs`、`style`、`test`、`build`、`ci`、`chore`、`revert`。
 
-scope 用本仓库的包名：`primitives`、`manifest`、`invocation`、`pipeline`、`operation`、`plugin`、`caching`、`examples`；向量覆盖与运行器测试用 `conformance`；规范指针的升级用 `spec`；另有 `docs`、`build`、`ci`。跨多个包的同一项改动取主要的包，或省略 scope。
+scope 用本仓库的包名：`primitives`、`manifest`、`invocation`、`pipeline`、`operation`、`plugin`、`caching`、`examples`；向量覆盖与黑盒核对测试用 `conformance`；规范指针的升级用 `spec`；另有 `docs`、`build`、`ci`。跨多个包的同一项改动取主要的包，或省略 scope。
 
 说明写使用者可感知的结果，末尾注对应的 ADR（如「（ADR-0245）」）；只升规范指针的写 `build(spec): 规范指针升到 <短哈希>（ADR-NNNN）`，与实现同一提交时不另写指针哈希；有破坏性改动时使用 `!`，并确认文档页的「破坏性改动与迁移」已写。
 

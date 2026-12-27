@@ -4,13 +4,14 @@
 
 ## 仓库概览
 
-framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 的 Go 实现，模块路径 `github.com/xihanfun/framework-sdk-go`：原语层、清单、调用上下文、管道、操作契约、进程外插件运行时，以及 `caching.distributed@1` 远程 Provider 的插件侧。用它写的插件在 .NET 宿主（[XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)，参考实现）里运行；规范以 submodule 放在 `spec/`，一致性由规范仓库的向量、档表与黑盒运行器验证。
+framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 的 Go 实现，模块路径 `github.com/xihanfun/framework-sdk-go`：原语层、清单、调用上下文、管道、操作契约、进程外插件运行时，以及 `caching.distributed@1` 远程 Provider 的插件侧。用它写的插件在 .NET 宿主（[XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)，参考实现）里运行；规范以 submodule 放在 `spec/`，一致性由规范仓库的向量、档表与黑盒核对（`xihan plugin verify`）验证。
 
 ### 技术栈
 
 | 技术 | 要求 | 用途 |
 | --- | --- | --- |
-| Go | `go.mod` 的 `go` 指令（CI 以 `go-version-file: go.mod` 安装；指令带补丁号时装的就是那一版，不是该次版本的最新补丁） | 编译、测试与运行器 |
+| Go | `go.mod` 的 `go` 指令（CI 以 `go-version-file: go.mod` 安装；指令带补丁号时装的就是那一版，不是该次版本的最新补丁） | 编译与测试 |
+| .NET SDK | 10.0 以上 | 运行黑盒核对的命令 `xihan plugin verify`（NuGet 上的 .NET 工具 `XiHan.Framework.Cli`，版本钉在 `.config/dotnet-tools.json`） |
 | gRPC 与 protobuf | `google.golang.org/grpc`、`google.golang.org/protobuf`，以 `go.mod` 为准 | 插件协议 `xihan.plugin.v1` |
 | go-winio | `github.com/Microsoft/go-winio`，以 `go.mod` 为准 | Windows 命名管道的监听与回调 |
 | buf、protoc-gen-go、protoc-gen-go-grpc | 版本以 `.github/workflows/ci.yml` 为准 | 从 `spec/plugin/plugin.proto` 生成 `plugin/v1` |
@@ -24,7 +25,7 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 1. 按任务读取对应技能：
    - 原语、清单、调用上下文、管道、操作契约的设计、实现与对齐读取 `.agents/skills/sdk-development/SKILL.md`。
    - `caching` 包与 `examples/cache`（远程 Provider）读取 `.agents/skills/remote-provider/SKILL.md`。
-   - 进程外插件运行时（`plugin/`、`plugin/v1`、`examples/echo`）、协议代码生成与黑盒运行器读取 `.agents/skills/plugin-runtime/SKILL.md`。
+   - 进程外插件运行时（`plugin/`、`plugin/v1`、`examples/echo`）、协议代码生成与黑盒核对读取 `.agents/skills/plugin-runtime/SKILL.md`。
    - 门禁、向量覆盖测试与本机验证读取 `.agents/skills/testing-release/SKILL.md`；版本与标签读取 `.agents/skills/version-release/SKILL.md`。
    - 整理用户可感知变化读取 `.agents/skills/changelog-collect/SKILL.md`；生成提交信息读取 `.agents/skills/commit-msg/SKILL.md`；准备 PR 读取 `.agents/skills/create-pr/SKILL.md`；处理 Issue 读取 `.agents/skills/issue-reply/SKILL.md`；审查测试读取 `.agents/skills/test-review/SKILL.md`。
 2. 同时涉及多个职责时加载对应多个技能，不要一次读取无关资料。
@@ -44,7 +45,8 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 ├─ .github/workflows/ci.yml            # 门禁：生成物与规范一致（只在 ubuntu 上）、格式与静态检查（gofmt、go vet、staticcheck）、全部测试
 ├─ .github/workflows/release.yml       # 发布：推送 v* 标签触发，核对后让模块代理收录
 ├─ scripts/release-check.sh            # 发版核对：打标签之前与 release.yml 的 guard 都跑它
-├─ spec/                               # 规范（XiHanFun/framework-spec 的 submodule）：RFC、约定、Schema、插件协议、向量与运行器
+├─ spec/                               # 规范（XiHanFun/framework-spec 的 submodule）：RFC、约定、Schema、插件协议与向量
+├─ .config/dotnet-tools.json          # 黑盒核对用的 .NET 工具与版本
 ├─ buf.gen.yaml                        # 从 spec/plugin/plugin.proto 生成 plugin/v1
 ├─ go.mod / go.sum                     # 模块定义
 ├─ vectors_test.go                     # 按一致性档核对向量的回放（RFC-0024）
@@ -83,8 +85,7 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 | 测试（一次一个包，不跑 `./...`） | `go test ./<包>`，如 `go test ./manifest`；根包的向量覆盖用 `go test .`（Linux 上 CI 加 `-race`，它需要 cgo） |
 | 依赖漏洞扫描 | `govulncheck ./...`（照 `ci.yml`「govulncheck」一步的版本 `go install`；升依赖之后必跑。本机工具链不是最新补丁时会报标准库的漏洞，那些随工具链升级修复，要看的是依赖里的） |
 | 全部门禁（受影响包的测试通过后再跑；全部测试只由 CI 跑） | `buf generate && test -z "$(git status --porcelain -- plugin/v1)" && test -z "$(gofmt -l .)" && go vet ./... && staticcheck ./...` |
-| 构建黑盒运行器 | `go build -C spec -o <输出路径> ./conformance/cmd/xihan-conformance` |
-| 黑盒运行器 | `xihan-conformance plugin --dir <插件目录> --exclude echoes.crash --sample 'echoes.create={"text":"x"}'` |
+| 黑盒核对 | 先 `dotnet tool restore`，再 `dotnet tool run xihan plugin verify --dir <插件目录> --exclude echoes.crash --sample 'echoes.create={"text":"x"}'`；选项见 [xihan 命令](https://framework.docs.xihanfun.com/packages/cli) |
 | 发版核对 | `bash scripts/release-check.sh vX.Y.Z main`（打标签之前跑，联网取 `origin/main` 与规范的远端标签） |
 
 国内拉依赖时在命令前加 `GOPROXY="https://goproxy.cn,direct" GOSUMDB="sum.golang.google.cn"`。
@@ -134,7 +135,7 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 
 - 修改哪个包，就在那个包添加或更新 `*_test.go`；优先验证公开可观察行为、错误码与消息键、取消与截止时间、边界与容量。
 - 向量回放：回放测试读 `internal/conformance` 的类型化入口，命名如 `TestXxxFollowsTheVectors`，新回放的文件加进 `vectors_test.go` 的 `replayedVectors` 并注明测试名。
-- 插件运行时用黑盒运行器跑全部用例：`examples/echo`、`examples/cache` 的测试构建插件、从 `spec/` 构建运行器并以独立进程运行它，用例序列必须等于运行器的全集，名单外的跳过算失败；CI 在 Linux 与 Windows 上都跑。
+- 插件运行时用 `xihan plugin verify` 跑全部用例：`examples/echo`、`examples/cache` 的测试构建插件，经 `internal/conformance` 的 `VerifyPlugin` 核对，用例必须是全集且次序相同，名单外的跳过算失败，没有 .NET 时失败（只有设 `XIHAN_CONFORMANCE_REQUIRED=0` 才跳过，CI 不设）；CI 在 Linux 与 Windows 上都跑。
 - 修复缺陷先写能复现问题的测试，再改实现。
 - 不删除测试、不放宽门禁（生成物检查、`gofmt`、`go vet`、`staticcheck`、`-race`、向量覆盖）来通过。
 
@@ -173,5 +174,5 @@ framework-sdk-go 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 - 不在规范之外发明行为，不为迁就某个宿主或 Go 库的习惯偏离规范与 .NET 参考实现。
 - 不手改 `plugin/v1` 等生成物，不手改 `spec/` 子模块里的文件代替在 framework-spec 提交。
 - 不添加静默兜底、无限重试或无界内存集合。
-- 不删测试、不跳过门禁、不把名单外的运行器跳过当作通过。
+- 不删测试、不跳过门禁、不把名单外的跳过当作通过。
 - 不猜测 API、版本或 CI 命令；以当前检出为准。

@@ -23,7 +23,7 @@
 
 </div>
 
-The Go SDK for XiHan Framework, implementing [XiHan Spec](https://github.com/XiHanFun/framework-spec). It includes primitives, manifests, the invocation context, the 11-stage pipeline, operation contracts and the plugin runtime, plus a remote provider for distributed caching (`caching.distributed@1`). Use it to write Go plugins that run in the .NET host ([XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)), or to use the same primitives in Go applications. It shares the .NET implementation's conformance vectors; the spec lives in `spec/` as a submodule, and conformance is verified by the vectors and black-box runner of the spec repository.
+The Go SDK for XiHan Framework, implementing [XiHan Spec](https://github.com/XiHanFun/framework-spec). It includes primitives, manifests, the invocation context, the 11-stage pipeline, operation contracts and the plugin runtime, plus a remote provider for distributed caching (`caching.distributed@1`). Use it to write Go plugins that run in the .NET host ([XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)), or to use the same primitives in Go applications. It shares the .NET implementation's conformance vectors; the spec lives in `spec/` as a submodule, and conformance is verified by the vectors of the spec repository and the black-box check `xihan plugin verify`.
 
 ## Modules
 
@@ -81,7 +81,7 @@ func main() {
 }
 ```
 
-Put the manifest `xihan.manifest.json` in the same directory as the built executable and the host can load it; verify it with the black-box runner of the spec repository, `xihan-conformance plugin --dir <output-dir>`. How to write the manifest, message catalogs, subscriptions, callbacks and logs is covered in [Write a plugin](https://framework.docs.xihanfun.com/sdks/go#写一个插件) in the docs.
+Put the manifest `xihan.manifest.json` in the same directory as the built executable and the host can load it; verify it with the .NET tool `XiHan.Framework.Cli`: `xihan plugin verify --dir <output-dir>`. How to write the manifest, message catalogs, subscriptions, callbacks and logs is covered in [Write a plugin](https://framework.docs.xihanfun.com/sdks/go#写一个插件) in the docs.
 
 ## Documentation
 
@@ -92,7 +92,7 @@ The documentation site is in Chinese.
 | [Go SDK](https://framework.docs.xihanfun.com/sdks/go) | Modules, writing a plugin, behavior shared with the host, language mapping, conformance, breaking changes and migration |
 | [Out-of-process plugins](https://framework.docs.xihanfun.com/plugins/out-of-process) | The protocol, handshake and lifecycle, loading and callbacks on the host side, remote providers |
 | [Spec and languages](https://framework.docs.xihanfun.com/appendix/spec) | How the spec is organized, conformance profiles, the state of each language SDK |
-| [XiHan Spec](https://github.com/XiHanFun/framework-spec) | RFCs, vocabulary, protocol mappings, conformance vectors and the black-box runner |
+| [XiHan Spec](https://github.com/XiHanFun/framework-spec) | RFCs, vocabulary, protocol mappings and conformance vectors |
 
 ## Status
 

@@ -1,4 +1,4 @@
-# 插件运行时：实现位置、平台差异与运行器
+# 插件运行时：实现位置、平台差异与黑盒核对
 
 ## 规范章节与实现文件
 
@@ -25,10 +25,10 @@
 - 收尾：stdin 读到结尾在所有平台都是收尾请求；SIGTERM 只在 Unix 上有，测试在 `signal_unix_test.go`（`//go:build unix`）。命名管道的测试在 `endpoint_windows_test.go`（`//go:build windows`）。
 - CI 在 Linux 上带 `-race`（需要 cgo），Windows 上不带。
 
-## 运行器
+## 黑盒核对
 
-- 版本：就是 `spec/` 子模块里的那一份，用 `go build -C spec -o <输出路径> ./conformance/cmd/xihan-conformance` 构建；示例的测试照这样构建到临时目录。
+- 命令是 NuGet 上的 .NET 工具 `XiHan.Framework.Cli`，版本钉在 `.config/dotnet-tools.json`，需要 .NET SDK 10.0 以上；升级用 `dotnet tool update XiHan.Framework.Cli`，选项见 [xihan 命令](https://framework.docs.xihanfun.com/packages/cli)。
 - 选项：`--dir` 插件目录、`--timeout` 每一步的截止时间、`--config` 下发的配置节 JSON、`--sample op=json` 操作的请求样例、`--exclude op` 不调用的操作、`--envelopes op` 回显处理器拿到的信封的操作（用例 `event-envelope`，没给即跳过）、`--case name` 只跑某个用例、`--json` 输出 JSON、`--quiet` 不转发插件的 stderr。退出码 `0` 全部通过（含跳过）、`1` 有用例失败、`2` 参数或目录错误。
-- 运行器把跳过也记为通过：示例的测试先看 `skipped`。`examples/echo` 不许任何跳过，排除会故意崩溃的 `echoes.crash`，以 `--envelopes events.list` 指明回显信封的操作；`examples/cache` 只允许 `event` 与 `event-envelope` 跳过（没有订阅），名单写在 `expectedSkips`。
-- 测试核对运行器跑的用例序列等于它的全集：从 `xihan-conformance help` 输出里以 `cases: ` 开头的一行读取，不直接引用规范仓库的 `plugin` 包（它与 `plugin/v1` 重复注册 `plugin.proto`，进同一个二进制就在初始化时 panic）。
-- 运行器不提供宿主回调服务：回调的令牌、权限、本地核对与状态映射由本 SDK 的测试覆盖（回放 `callback-status.json`）。
+- 命令把跳过也记为通过：`VerifyPlugin` 先看 `skipped`。`examples/echo` 不许任何跳过，排除会故意崩溃的 `echoes.crash`，以 `--envelopes events.list` 指明回显信封的操作；`examples/cache` 只允许 `event` 与 `event-envelope` 跳过（没有订阅），名单写在 `expectedSkips`。
+- 用例全集与次序写在 `internal/conformance/plugin.go` 的 `pluginCases`：少跑、多跑或换了次序都算失败，升级命令后用例有增删时同步改它。
+- 命令不提供宿主回调服务：回调的令牌、权限、本地核对与状态映射由本 SDK 的测试覆盖（回放 `callback-status.json`）。

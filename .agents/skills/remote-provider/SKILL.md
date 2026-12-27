@@ -32,5 +32,5 @@ description: 设计、实现、审查或诊断 framework-sdk-go 的 caching 包�
 ## 验证
 
 1. `go test ./caching`：`TestOperationsReplayTheVectors` 回放操作集的向量，`TestKeysFollowTheVectors` 回放键的向量，其余用例覆盖过期、滑动、原子操作、批量与容量。
-2. 上一条通过后 `go test ./examples/cache`：用从 `spec/` 构建的黑盒运行器跑协议层全部用例，只有 `event`（没有订阅）是名单内的跳过。
+2. 上一条通过后 `go test ./examples/cache`：用 `xihan plugin verify` 跑协议层全部用例，只有 `event` 与 `event-envelope`（没有订阅）是名单内的跳过。
 3. 操作集的行为变化还要在 XiHan.Framework 里验证：`framework/samples/CacheGoPlugin` 的 `go.mod` 锁定本 SDK 的版本，用 `go get github.com/xihanfun/framework-sdk-go@<提交或标签>` 升级后跑 `XiHan.Framework.Caching.Remote.Tests`（`RemoteCacheStoreConformanceTests` 让适配器加插件跑完整套 `Caching.Conformance`）。那是另一个仓库，本 SDK 的提交推送之后才能升级，单独提交。

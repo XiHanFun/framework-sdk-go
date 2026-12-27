@@ -23,7 +23,7 @@
 
 </div>
 
-XiHan 框架的 Go SDK，按 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 实现。包含基础构件、清单、调用上下文、11 段执行管道、操作契约和插件运行时，还实现了分布式缓存的远程提供者（`caching.distributed@1`）。可以写在 .NET 宿主（[XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)）里运行的 Go 插件，也可以把同一套基础构件用在 Go 应用里。与 .NET 版共用同一套符合性向量，保证行为一致；规范以 submodule 放在 `spec/`，由规范仓库的向量与黑盒运行器验证。
+XiHan 框架的 Go SDK，按 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 实现。包含基础构件、清单、调用上下文、11 段执行管道、操作契约和插件运行时，还实现了分布式缓存的远程提供者（`caching.distributed@1`）。可以写在 .NET 宿主（[XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)）里运行的 Go 插件，也可以把同一套基础构件用在 Go 应用里。与 .NET 版共用同一套符合性向量，保证行为一致；规范以 submodule 放在 `spec/`，由规范仓库的向量与黑盒核对 `xihan plugin verify` 验证。
 
 ## 模块
 
@@ -81,7 +81,7 @@ func main() {
 }
 ```
 
-清单 `xihan.manifest.json` 与构建出的可执行文件放在同一目录，宿主即可加载；用规范仓库的黑盒运行器 `xihan-conformance plugin --dir <产物目录>` 验证。清单、消息目录、订阅、回调与日志的写法见文档的[写一个插件](https://framework.docs.xihanfun.com/sdks/go#写一个插件)。
+清单 `xihan.manifest.json` 与构建出的可执行文件放在同一目录，宿主即可加载；用 .NET 工具 `XiHan.Framework.Cli` 的 `xihan plugin verify --dir <产物目录>` 核对。清单、消息目录、订阅、回调与日志的写法见文档的[写一个插件](https://framework.docs.xihanfun.com/sdks/go#写一个插件)。
 
 ## 文档
 
@@ -90,7 +90,7 @@ func main() {
 | [Go SDK](https://framework.docs.xihanfun.com/sdks/go) | 模块、写一个插件、与宿主共用的行为、语言映射、一致性、破坏性改动与迁移 |
 | [进程外插件](https://framework.docs.xihanfun.com/plugins/out-of-process) | 协议、握手与生命周期、宿主一侧的加载与回调、远程 Provider |
 | [规范与多语言](https://framework.docs.xihanfun.com/appendix/spec) | 规范的组织、一致性档、各语言 SDK 的现状 |
-| [XiHan Spec](https://github.com/XiHanFun/framework-spec) | RFC、术语表、协议映射、一致性向量与黑盒运行器 |
+| [XiHan Spec](https://github.com/XiHanFun/framework-spec) | RFC、术语表、协议映射与一致性向量 |
 
 ## 状态
 
