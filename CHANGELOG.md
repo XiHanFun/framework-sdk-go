@@ -2,7 +2,7 @@
 
 本页记录 `github.com/xihanfun/framework-sdk-go` 各版本中使用者可感知的变更，每条标注 **新增 / 修复 / 优化 / 调整 / 移除** 类别；仓库自身的 CI、测试与构建脚本不列入。版本就是仓库的 git 标签，详细说明见文档站 [Go SDK](https://framework.docs.xihanfun.com/sdks/go) 的「破坏性改动与迁移」。
 
-## 未发布
+## v1.0.1（2026-12-27）
 
 - **调整** 不再依赖规范仓库的 Go 模块 `github.com/xihanfun/framework-spec`，升级后执行 `go mod tidy` 去掉它（ADR-0404）
 
